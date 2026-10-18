@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  Pegawai, UserAccount, PengajuanPelatihan, ApprovalHistoryItem, AuditLogItem, Role, SubmissionStatus, SertifikatPelatihan, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege 
+  Pegawai, UserAccount, PengajuanPelatihan, ApprovalHistoryItem, AuditLogItem, Role, SubmissionStatus, SertifikatPelatihan, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege, AdminUnorAccessRecord, getAdminUnorKelompokList
 } from './types';
 import { Storage, generateDefaultPassword, hashPassword } from './lib/storage';
 import { SessionManager } from './lib/session';
@@ -16,6 +16,11 @@ import { SertifikatPegawaiView } from './components/SertifikatPegawaiView';
 import { AuditLogView } from './components/AuditLogView';
 import { SettingsView } from './components/SettingsView';
 import { KepalaStasiunAccessManagementView } from './components/KepalaStasiunAccessManagementView';
+import { AdminUnorAccessManagementView } from './components/AdminUnorAccessManagementView';
+import { NewFeatureBanner } from './components/NewFeatureBanner';
+import { LogbookView } from './components/LogbookView';
+import { LogbookAdminView } from './components/LogbookAdminView';
+import { DashboardTvrissView } from './components/DashboardTvrissView';
 import { ManajemenPasswordView } from './components/ManajemenPasswordView';
 import { LoginPage } from './components/LoginPage';
 
@@ -26,8 +31,8 @@ import { SuccessModal, SuccessModalState } from './components/SuccessModal';
 import { DropdownProvider, useDropdownContext } from './lib/DropdownContext';
 
 import { 
-  FileText, Calendar, Building2, MapPin, UserCheck, CheckCircle2, 
-  XCircle, Clock, ArrowUpRight, Printer, AlertCircle, ShieldCheck, ShieldAlert, X 
+  FileText, Calendar, Building2, MapPin, UserCheck, CheckCircle2,
+  XCircle, Clock, ArrowUpRight, Printer, AlertCircle, ShieldCheck, ShieldAlert, X, ArrowLeft
 } from 'lucide-react';
 
 function MainAppContent() {
@@ -48,6 +53,7 @@ function MainAppContent() {
   const [certificates, setCertificates] = useState<SertifikatPelatihan[]>([]);
   const [activeKepstaRecord, setActiveKepstaRecord] = useState<KepalaStasiunAccessRecord | null>(null);
   const [allAccessRecords, setAllAccessRecords] = useState<KepalaStasiunAccessRecord[]>([]);
+  const [adminUnorAccessRecords, setAdminUnorAccessRecords] = useState<AdminUnorAccessRecord[]>([]);
 
   // Auth State
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
@@ -91,7 +97,7 @@ function MainAppContent() {
   // Initialize & Synchronize All Data & Session from Storage
   const loadData = async () => {
     await Storage.init();
-    const [pList, uList, sList, hList, lList, cList, kepstaActive, kepstaAll] = await Promise.all([
+    const [pList, uList, sList, hList, lList, cList, kepstaActive, kepstaAll, adminUnorAll] = await Promise.all([
       Storage.getPegawai(),
       Storage.getUsers(),
       Storage.getSubmissions(),
@@ -99,7 +105,8 @@ function MainAppContent() {
       Storage.getAuditLogs(),
       Storage.getCertificates(),
       Storage.getActiveKepalaStasiunAccess(),
-      Storage.getKepalaStasiunAccessRecords()
+      Storage.getKepalaStasiunAccessRecords(),
+      Storage.getAdminUnorAccessRecords()
     ]);
 
     setPegawaiList(pList);
@@ -110,6 +117,7 @@ function MainAppContent() {
     setCertificates(cList);
     setActiveKepstaRecord(kepstaActive);
     setAllAccessRecords(kepstaAll);
+    setAdminUnorAccessRecords(adminUnorAll);
 
     // Verify Session
     const activeSession = SessionManager.getValidSession();
@@ -224,16 +232,21 @@ function MainAppContent() {
     if (role === 'SUPER_ADMIN' || role === 'ADMIN_SDM') return true;
 
     const hasKepstaPrivilege = checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai);
+    const myAdminUnorKelompokList = getAdminUnorKelompokList(currentPegawai?.id || currentUser?.employeeId, adminUnorAccessRecords, currentPegawai);
+    const hasAdminUnorAccess = myAdminUnorKelompokList.length > 0;
 
     if (role === 'PEGAWAI') {
       if (hasKepstaPrivilege) {
-        return ['dashboard', 'pengajuan', 'approval', 'sertifikat_pelatihan', 'sertifikat_pegawai', 'pegawai', 'audit_log'].includes(tab);
+        return ['dashboard', 'dashboard_tvriss', 'pengajuan', 'approval', 'sertifikat_pelatihan', 'sertifikat_pegawai', 'pegawai', 'audit_log', 'logbook', 'logbook_admin'].includes(tab);
       }
-      return ['dashboard', 'pengajuan', 'sertifikat_pelatihan', 'audit_log'].includes(tab);
+      if (hasAdminUnorAccess) {
+        return ['dashboard', 'dashboard_tvriss', 'pengajuan', 'sertifikat_pelatihan', 'audit_log', 'logbook', 'logbook_admin'].includes(tab);
+      }
+      return ['dashboard', 'dashboard_tvriss', 'pengajuan', 'sertifikat_pelatihan', 'audit_log', 'logbook'].includes(tab);
     }
 
     if (role === 'KEPALA_STASIUN') {
-      return ['dashboard', 'pengajuan', 'approval', 'sertifikat_pelatihan', 'sertifikat_pegawai', 'pegawai', 'audit_log'].includes(tab);
+      return ['dashboard', 'dashboard_tvriss', 'pengajuan', 'approval', 'sertifikat_pelatihan', 'sertifikat_pegawai', 'pegawai', 'audit_log', 'logbook', 'logbook_admin'].includes(tab);
     }
 
     return false;
@@ -542,6 +555,16 @@ function MainAppContent() {
   const pendingCertificatesCount = certificates.filter(c => c.status === 'SEDANG_DIVERIFIKASI').length;
   const userRole = currentUser.role;
 
+  // Dashboard TVRI Sumsel dibuka sebagai halaman full-screen tersendiri —
+  // tanpa header/sidebar SIAP — supaya tampilannya identik dengan versi
+  // dashboard yang di-deploy terpisah (tata letak panel "mengambang" di atas
+  // peta itu butuh lebar layar penuh; di bawah ~1100px CSS aslinya otomatis
+  // memindahkan panelnya ke bawah peta). Tombol "Kembali" ada di dalam
+  // DashboardTvrissView sendiri, mengambang di pojok kiri atas.
+  if (activeTab === 'dashboard_tvriss' && isTabAllowed(activeTab, userRole)) {
+    return <DashboardTvrissView onBack={() => setActiveTab('dashboard')} />;
+  }
+
   return (
     <div className="min-h-screen bg-slate-100/90 text-slate-900 flex flex-col font-sans antialiased selection:bg-amber-400 selection:text-slate-950">
       {/* App Top Header */}
@@ -555,8 +578,10 @@ function MainAppContent() {
         onResetData={handleResetDemoData}
       />
 
+      <NewFeatureBanner />
+
       {/* Main Layout Container */}
-      <div className="flex-1 max-w-7xl w-full mx-auto flex flex-col md:flex-row">
+      <div className="flex-1 max-w-[1800px] w-full mx-auto flex flex-col md:flex-row">
         {/* Left Sidebar */}
         <Sidebar
           activeTab={activeTab}
@@ -565,13 +590,14 @@ function MainAppContent() {
           currentUser={currentUser}
           currentPegawai={currentPegawai}
           activeKepstaRecord={activeKepstaRecord}
+          adminUnorAccessRecords={adminUnorAccessRecords}
           pendingVerificationsCount={pendingVerificationsCount}
           pendingApprovalsCount={pendingApprovalsCount}
           pendingCertificatesCount={pendingCertificatesCount}
         />
 
         {/* Center Main Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
           {!isTabAllowed(activeTab, userRole) ? (
             /* Access Denied Card */
             <div className="bg-white border border-rose-200 rounded-3xl p-8 sm:p-12 text-center shadow-lg max-w-lg mx-auto my-12 space-y-4">
@@ -610,6 +636,26 @@ function MainAppContent() {
                     setAutoOpenCreateSubmission(true);
                     setActiveTab('pengajuan');
                   }}
+                />
+              )}
+
+              {activeTab === 'logbook' && (
+                <LogbookView
+                  currentPegawai={currentPegawai}
+                  onShowSuccess={triggerSuccessNotification}
+                />
+              )}
+
+              {activeTab === 'logbook_admin' && (
+                <LogbookAdminView
+                  pegawaiList={pegawaiList}
+                  allowedKelompokList={
+                    (userRole === 'SUPER_ADMIN' || userRole === 'ADMIN_SDM' ||
+                     checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai) ||
+                     userRole === 'KEPALA_STASIUN')
+                      ? undefined
+                      : getAdminUnorKelompokList(currentPegawai?.id || currentUser?.employeeId, adminUnorAccessRecords, currentPegawai)
+                  }
                 />
               )}
 
@@ -687,6 +733,17 @@ function MainAppContent() {
                   currentPegawai={currentPegawai}
                   activeKepstaRecord={activeKepstaRecord}
                   allAccessRecords={allAccessRecords}
+                  onRefreshData={loadData}
+                  onShowSuccess={triggerSuccessNotification}
+                />
+              )}
+
+              {activeTab === 'hak_akses_admin_unor' && (
+                <AdminUnorAccessManagementView
+                  pegawaiList={pegawaiList}
+                  currentUser={currentUser}
+                  currentPegawai={currentPegawai}
+                  allAccessRecords={adminUnorAccessRecords}
                   onRefreshData={loadData}
                   onShowSuccess={triggerSuccessNotification}
                 />
