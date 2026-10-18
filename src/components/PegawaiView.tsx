@@ -71,6 +71,7 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
     golPangkat: 'III a / Penata Muda',
     statusPegawai: 'PNS',
     unitKerja: UNIT_KERJA_LIST[0],
+    kelompokRekap: '',
     email: '',
     aktif: true
   });
@@ -193,6 +194,7 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
       golPangkat: 'III a / Penata Muda',
       statusPegawai: 'PNS',
       unitKerja: UNIT_KERJA_LIST[0],
+      kelompokRekap: '',
       email: '',
       aktif: true
     });
@@ -209,6 +211,7 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
       golPangkat: p.golPangkat || 'III a / Penata Muda',
       statusPegawai: p.statusPegawai || 'PNS',
       unitKerja: p.unitKerja,
+      kelompokRekap: p.kelompokRekap || '',
       email: p.email,
       aktif: p.aktif
     });
@@ -238,6 +241,7 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
       golPangkat: formData.golPangkat,
       statusPegawai: formData.statusPegawai,
       unitKerja: formData.unitKerja,
+      kelompokRekap: formData.kelompokRekap.trim() || formData.unitKerja,
       email: formData.email,
       aktif: formData.aktif,
       createdAt: editingPegawai ? editingPegawai.createdAt : new Date().toISOString()
@@ -1163,6 +1167,29 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
                     <option key={u} value={u}>{u}</option>
                   ))}
                 </select>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Kelompok Rekap Logbook
+                  <span className="text-slate-400 font-normal"> (opsional — untuk pembagian admin rekap logbook)</span>
+                </label>
+                <input
+                  type="text"
+                  list="kelompok-rekap-suggestions"
+                  placeholder={`Kosongkan = sama dengan Unit Kerja (${formData.unitKerja})`}
+                  value={formData.kelompokRekap}
+                  onChange={(e) => setFormData({ ...formData, kelompokRekap: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium focus:border-blue-600 focus:bg-white focus:outline-none"
+                />
+                <datalist id="kelompok-rekap-suggestions">
+                  {Array.from(new Set(pegawaiList.map(p => p.kelompokRekap || p.unitKerja))).sort().map(k => (
+                    <option key={k} value={k} />
+                  ))}
+                </datalist>
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Isi kalau pegawai ini perlu direkap terpisah dari sisa unit kerjanya (contoh: pegawai Transmisi/Listrik di UNOR TEKNIK diisi "TEKNIK - TRANSMISI &amp; LISTRIK").
+                </p>
               </div>
 
               <div className="flex items-center space-x-2 pt-2">

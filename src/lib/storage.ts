@@ -8,7 +8,10 @@ import {
   SertifikatPelatihan,
   CertificateStatus,
   KepalaStasiunAccessRecord,
-  SubmissionStatus
+  SubmissionStatus,
+  LogbookHarian,
+  LogbookKegiatan,
+  AdminUnorAccessRecord
 } from '../types';
 
 // ============================================================================
@@ -332,6 +335,7 @@ export const Storage = {
       golPangkat: row.gol_pangkat,
       statusPegawai: row.status_pegawai,
       unitKerja: row.unit_kerja,
+      kelompokRekap: row.kelompok_rekap || row.unit_kerja,
       email: row.email,
       aktif: row.aktif ?? true,
       createdAt: row.created_at,
@@ -350,6 +354,7 @@ export const Storage = {
       gol_pangkat: pegawai.golPangkat,
       status_pegawai: pegawai.statusPegawai,
       unit_kerja: pegawai.unitKerja,
+      kelompok_rekap: pegawai.kelompokRekap || pegawai.unitKerja,
       email: pegawai.email,
       aktif: pegawai.aktif,
       updated_at: new Date().toISOString()
@@ -748,11 +753,25 @@ export const Storage = {
   // --------------------------------------------------------------------------
   // 5. AUDIT LOGS
   // --------------------------------------------------------------------------
+  // Batas jumlah baris audit log yang disimpan. Setiap kali log baru
+  // ditambahkan, baris TERLAMA di luar batas ini otomatis dihapus (lihat
+  // pruneAuditLogs di bawah) — supaya tabel ini tidak terus membesar tanpa
+  // batas, dan halaman Audit Log tidak menarik seluruh riwayat setiap kali
+  // dibuka/refresh.
+  AUDIT_LOG_MAX_ROWS: 200,
+
   async getAuditLogs(): Promise<AuditLogItem[]> {
     const { data, error } = await supabase
       .from('audit_logs')
       .select('*')
-      .order('datetime', { ascending: false });
+      // Urut berdasarkan id (format "LOG_<timestamp_ms>"), BUKAN kolom
+      // "datetime" yang berupa teks hasil format lokal Indonesia ("dd/mm/yyyy,
+      // HH.mm.ss") — teks seperti itu tidak terurut secara kronologis kalau
+      // diurutkan sebagai string (mis. "9/1/2026" vs "10/1/2026"). Karena id
+      // selalu diisi dari Date.now() yang panjang digitnya konsisten, urutan
+      // string id justru selalu sama dengan urutan waktu sebenarnya.
+      .order('id', { ascending: false })
+      .limit(this.AUDIT_LOG_MAX_ROWS);
 
     if (error) {
       console.error('[SUPABASE ERROR] Error fetching audit logs:', error);
@@ -794,7 +813,42 @@ export const Storage = {
       console.error('[SUPABASE ERROR] Error adding audit log:', error);
       return false;
     }
+
+    // Jaga jumlah baris tetap di bawah AUDIT_LOG_MAX_ROWS — hapus yang
+    // paling lama kalau sudah kelebihan. Dijalankan tiap kali insert supaya
+    // tabel tidak pernah tumbuh tanpa batas; kalau gagal, tidak masalah
+    // (best-effort), insert log utama di atas tetap berhasil.
+    this.pruneAuditLogs().catch(() => {});
+
     return true;
+  },
+
+  async pruneAuditLogs(): Promise<void> {
+    const maxRows = this.AUDIT_LOG_MAX_ROWS;
+    const { count, error: countError } = await supabase
+      .from('audit_logs')
+      .select('id', { count: 'exact', head: true });
+
+    if (countError || count === null || count === undefined || count <= maxRows) {
+      return;
+    }
+
+    const excess = count - maxRows;
+    const { data: oldestRows, error: fetchError } = await supabase
+      .from('audit_logs')
+      .select('id')
+      .order('id', { ascending: true }) // paling lama dulu
+      .limit(excess);
+
+    if (fetchError || !oldestRows || oldestRows.length === 0) {
+      return;
+    }
+
+    const idsToDelete = oldestRows.map((r: any) => r.id);
+    const { error: deleteError } = await supabase.from('audit_logs').delete().in('id', idsToDelete);
+    if (deleteError) {
+      console.error('[SUPABASE ERROR] Error pruning audit logs:', deleteError);
+    }
   },
 
   // --------------------------------------------------------------------------
@@ -999,6 +1053,76 @@ export const Storage = {
   },
 
   // --------------------------------------------------------------------------
+  // 7a2. ADMIN UNOR SPECIAL PRIVILEGE (rekap logbook per Kelompok Rekap)
+  // --------------------------------------------------------------------------
+  async getAdminUnorAccessRecords(): Promise<AdminUnorAccessRecord[]> {
+    const { data, error } = await supabase
+      .from('admin_unor_access')
+      .select('*')
+      .order('granted_at', { ascending: false });
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error fetching admin unor access:', error);
+      return [];
+    }
+
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      employeeId: row.employee_id,
+      employeeNama: row.employee_nama,
+      employeeNip: row.employee_nip,
+      employeeJabatan: row.employee_jabatan,
+      kelompokRekap: row.kelompok_rekap,
+      status: row.status,
+      grantedAt: row.granted_at,
+      grantedBy: row.granted_by,
+      revokedAt: row.revoked_at,
+      revokedBy: row.revoked_by
+    }));
+  },
+
+  async grantAdminUnorAccess(emp: Pegawai, kelompokRekap: string, adminName: string): Promise<{ success: boolean; message: string }> {
+    const payload = {
+      id: `ADMINUNOR_${Date.now()}`,
+      employee_id: emp.id,
+      employee_nama: emp.nama,
+      employee_nip: emp.nip,
+      employee_jabatan: emp.jabatan || '',
+      kelompok_rekap: kelompokRekap,
+      status: 'AKTIF',
+      granted_at: new Date().toISOString(),
+      granted_by: adminName
+    };
+
+    const { error } = await supabase.from('admin_unor_access').insert([payload]);
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error granting admin unor access:', error);
+      return { success: false, message: 'Gagal memberikan hak akses Admin Unor. Silakan coba lagi.' };
+    }
+
+    return { success: true, message: `Hak akses rekap "${kelompokRekap}" berhasil diberikan kepada ${emp.nama}.` };
+  },
+
+  async revokeAdminUnorAccess(recordId: string, adminName: string): Promise<{ success: boolean; message: string }> {
+    const { error } = await supabase
+      .from('admin_unor_access')
+      .update({
+        status: 'TIDAK_AKTIF',
+        revoked_at: new Date().toISOString(),
+        revoked_by: adminName
+      })
+      .eq('id', recordId);
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error revoking admin unor access:', error);
+      return { success: false, message: 'Gagal mencabut hak akses Admin Unor. Silakan coba lagi.' };
+    }
+
+    return { success: true, message: 'Hak akses Admin Unor berhasil dicabut.' };
+  },
+
+  // --------------------------------------------------------------------------
   // 7b. APP SETTINGS (toggle on/off yang bisa diubah dari halaman Pengaturan,
   //     tanpa perlu edit kode / deploy ulang. Contoh: buka/tutup batasan
   //     tanggal mundur pada form Pengajuan Pelatihan)
@@ -1034,6 +1158,237 @@ export const Storage = {
     }
 
     return { success: true, message: 'Pengaturan berhasil disimpan.' };
+  },
+
+  // --------------------------------------------------------------------------
+  // 7c. LOGBOOK HARIAN (REALISASI BEZZETING)
+  // --------------------------------------------------------------------------
+  /** Ambil (atau null jika belum ada) record harian pegawai untuk 1 tanggal tertentu. */
+  async getLogbookHarian(employeeId: string, tanggal: string): Promise<LogbookHarian | null> {
+    const { data, error } = await supabase
+      .from('logbook_harian')
+      .select('*')
+      .eq('employee_id', employeeId)
+      .eq('tanggal', tanggal)
+      .maybeSingle();
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error fetching logbook_harian:', error);
+      return null;
+    }
+    if (!data) return null;
+
+    return {
+      id: data.id,
+      employeeId: data.employee_id,
+      tanggal: data.tanggal,
+      linkEviden: data.link_eviden ?? undefined,
+      createdAt: data.created_at,
+      updatedAt: data.updated_at
+    };
+  },
+
+  /** Riwayat record harian milik 1 pegawai (untuk halaman riwayat/rekap, dipakai mulai tahap A4). */
+  async getLogbookHarianForEmployee(employeeId: string): Promise<LogbookHarian[]> {
+    const { data, error } = await supabase
+      .from('logbook_harian')
+      .select('*')
+      .eq('employee_id', employeeId)
+      .order('tanggal', { ascending: false });
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error fetching logbook_harian list:', error);
+      return [];
+    }
+
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      employeeId: row.employee_id,
+      tanggal: row.tanggal,
+      linkEviden: row.link_eviden ?? undefined,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    }));
+  },
+
+  /**
+   * Pastikan record logbook_harian untuk (employeeId, tanggal) ada, lalu kembalikan.
+   * Dipanggil otomatis saat pegawai pertama kali submit kegiatan di tanggal tsb,
+   * atau saat menyimpan link eviden harian.
+   */
+  async ensureLogbookHarian(employeeId: string, tanggal: string): Promise<LogbookHarian | null> {
+    const existing = await this.getLogbookHarian(employeeId, tanggal);
+    if (existing) return existing;
+
+    const payload = {
+      id: `LOGH_${employeeId}_${tanggal}`,
+      employee_id: employeeId,
+      tanggal,
+      updated_at: new Date().toISOString()
+    };
+
+    const { error } = await supabase.from('logbook_harian').upsert([payload], { onConflict: 'employee_id,tanggal' });
+    if (error) {
+      console.error('[SUPABASE ERROR] Error creating logbook_harian:', error);
+      return null;
+    }
+    return this.getLogbookHarian(employeeId, tanggal);
+  },
+
+  /** Simpan/perbarui link eviden harian (1 link untuk seluruh kegiatan di tanggal tsb). */
+  async saveLogbookLinkEviden(employeeId: string, tanggal: string, linkEviden: string): Promise<boolean> {
+    await this.ensureLogbookHarian(employeeId, tanggal);
+
+    const { error } = await supabase
+      .from('logbook_harian')
+      .update({ link_eviden: linkEviden, updated_at: new Date().toISOString() })
+      .eq('employee_id', employeeId)
+      .eq('tanggal', tanggal);
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error saving link eviden:', error);
+      return false;
+    }
+    return true;
+  },
+
+  /** Semua baris kegiatan untuk 1 logbook_harian_id, terurut berdasarkan jam mulai. */
+  async getLogbookKegiatan(logbookHarianId: string): Promise<LogbookKegiatan[]> {
+    const { data, error } = await supabase
+      .from('logbook_kegiatan')
+      .select('*')
+      .eq('logbook_harian_id', logbookHarianId)
+      .order('jam_mulai', { ascending: true });
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error fetching logbook_kegiatan:', error);
+      return [];
+    }
+
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      logbookHarianId: row.logbook_harian_id,
+      jamMulai: (row.jam_mulai as string)?.slice(0, 5),
+      jamSelesai: (row.jam_selesai as string)?.slice(0, 5),
+      rincian: row.rincian,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    }));
+  },
+
+  /** Tambah kegiatan baru untuk (employeeId, tanggal). Otomatis membuat record harian jika belum ada. */
+  async addLogbookKegiatan(
+    employeeId: string,
+    tanggal: string,
+    kegiatan: { jamMulai: string; jamSelesai: string; rincian: string }
+  ): Promise<LogbookKegiatan | null> {
+    const harian = await this.ensureLogbookHarian(employeeId, tanggal);
+    if (!harian) return null;
+
+    const id = `LOGK_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const payload = {
+      id,
+      logbook_harian_id: harian.id,
+      jam_mulai: kegiatan.jamMulai,
+      jam_selesai: kegiatan.jamSelesai,
+      rincian: kegiatan.rincian,
+      updated_at: new Date().toISOString()
+    };
+
+    const { error } = await supabase.from('logbook_kegiatan').insert([payload]);
+    if (error) {
+      console.error('[SUPABASE ERROR] Error adding logbook_kegiatan:', error);
+      return null;
+    }
+
+    return {
+      id,
+      logbookHarianId: harian.id,
+      jamMulai: kegiatan.jamMulai,
+      jamSelesai: kegiatan.jamSelesai,
+      rincian: kegiatan.rincian,
+      createdAt: new Date().toISOString()
+    };
+  },
+
+  /** Edit 1 baris kegiatan yang sudah ada (dipanggil hanya jika tanggalnya masih editable — dicek di komponen). */
+  async updateLogbookKegiatan(
+    id: string,
+    kegiatan: { jamMulai: string; jamSelesai: string; rincian: string }
+  ): Promise<boolean> {
+    const { error } = await supabase
+      .from('logbook_kegiatan')
+      .update({
+        jam_mulai: kegiatan.jamMulai,
+        jam_selesai: kegiatan.jamSelesai,
+        rincian: kegiatan.rincian,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id);
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error updating logbook_kegiatan:', error);
+      return false;
+    }
+    return true;
+  },
+
+  async deleteLogbookKegiatan(id: string): Promise<boolean> {
+    const { error } = await supabase.from('logbook_kegiatan').delete().eq('id', id);
+    if (error) {
+      console.error('[SUPABASE ERROR] Error deleting logbook_kegiatan:', error);
+      return false;
+    }
+    return true;
+  },
+
+  /**
+   * Rekap logbook 1 kelompok rekap (lihat Pegawai.kelompokRekap) dalam rentang tanggal
+   * tertentu, untuk panel admin (tahap A5, disesuaikan ke Kelompok Rekap di tahap A6).
+   * Memakai embedded query Supabase (foreign key logbook_harian.employee_id -> pegawai.id,
+   * dan logbook_kegiatan.logbook_harian_id -> logbook_harian.id) supaya 1 kali round-trip.
+   */
+  async getLogbookRekapForKelompok(
+    kelompokRekap: string,
+    startDate: string,
+    endDate: string
+  ): Promise<Array<{ harian: LogbookHarian; pegawaiNama: string; pegawaiNip: string; kegiatan: LogbookKegiatan[] }>> {
+    const { data, error } = await supabase
+      .from('logbook_harian')
+      .select('*, pegawai!inner(nama, nip, unit_kerja, kelompok_rekap), logbook_kegiatan(*)')
+      .eq('pegawai.kelompok_rekap', kelompokRekap)
+      .gte('tanggal', startDate)
+      .lte('tanggal', endDate)
+      .order('tanggal', { ascending: false });
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error fetching logbook rekap:', error);
+      return [];
+    }
+
+    return (data || []).map((row: any) => ({
+      harian: {
+        id: row.id,
+        employeeId: row.employee_id,
+        tanggal: row.tanggal,
+        linkEviden: row.link_eviden ?? undefined,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at
+      },
+      pegawaiNama: row.pegawai?.nama || '',
+      pegawaiNip: row.pegawai?.nip || '',
+      kegiatan: ((row.logbook_kegiatan || []) as any[])
+        .map(k => ({
+          id: k.id,
+          logbookHarianId: k.logbook_harian_id,
+          jamMulai: (k.jam_mulai as string)?.slice(0, 5),
+          jamSelesai: (k.jam_selesai as string)?.slice(0, 5),
+          rincian: k.rincian,
+          createdAt: k.created_at,
+          updatedAt: k.updated_at
+        }))
+        .sort((a, b) => a.jamMulai.localeCompare(b.jamMulai))
+    }));
   },
 
   // --------------------------------------------------------------------------

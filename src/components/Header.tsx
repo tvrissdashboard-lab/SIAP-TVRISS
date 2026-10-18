@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header id="siap-sumsel-header" className="sticky top-0 z-30 bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-950 text-white shadow-xl border-b border-blue-800/80 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-18 py-2">
           {/* Brand & Logo */}
           <div className="flex items-center space-x-3.5">

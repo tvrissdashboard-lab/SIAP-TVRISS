@@ -43,7 +43,21 @@ export const ApprovalView: React.FC<ApprovalViewProps> = ({
   // Queues
   const pendingSdmQueue = submissions.filter(s => s.status === 'DRAFT');
   const pendingKepstaQueue = submissions.filter(s => s.status === 'WAITING_APPROVAL');
-  const processedQueue = submissions.filter(s => s.status === 'APPROVED' || s.status === 'REJECTED' || s.status === 'PERLU_REVISI' || s.status === 'CANCELLED');
+
+  // Ambil waktu aksi (verifikasi/approval/tolak/dsb) TERAKHIR untuk satu pengajuan,
+  // dari approval_history — bukan dari tanggal pengajuan dibuat. Dipakai untuk
+  // mengurutkan daftar "Riwayat" supaya yang paling BARU diproses/di-ACC tampil
+  // paling atas, bukan ikut urutan tanggal pengajuan aslinya (yang bisa membuat
+  // urutan terasa acak begitu ada pengajuan lama yang baru saja diproses).
+  const getLatestActionTime = (subId: string): number => {
+    const hist = approvalHistory.filter(h => h.submissionId === subId);
+    if (hist.length === 0) return 0;
+    return Math.max(...hist.map(h => new Date(h.createdAt).getTime() || 0));
+  };
+
+  const processedQueue = submissions
+    .filter(s => s.status === 'APPROVED' || s.status === 'REJECTED' || s.status === 'PERLU_REVISI' || s.status === 'CANCELLED')
+    .sort((a, b) => getLatestActionTime(b.id) - getLatestActionTime(a.id));
 
   const activeQueue = activeTab === 'pending_kepsta' 
     ? pendingKepstaQueue 

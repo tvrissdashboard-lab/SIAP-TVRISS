@@ -1,8 +1,17 @@
 import React from 'react';
-import { LayoutDashboard, Users, FileText, CheckSquare, History, Settings as SettingsIcon, Award, FileCheck, ShieldCheck, Crown, Key } from 'lucide-react';
-import { Role, UserAccount, Pegawai, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege } from '../types';
+import { LayoutDashboard, Users, FileText, CheckSquare, History, Settings as SettingsIcon, Award, FileCheck, ShieldCheck, Crown, Key, ClipboardList, Users2, Sparkles, BarChart3 } from 'lucide-react';
+import { Role, UserAccount, Pegawai, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege, AdminUnorAccessRecord, getAdminUnorKelompokList } from '../types';
 
-export type ActiveTab = 'dashboard' | 'pegawai' | 'pengajuan' | 'approval' | 'sertifikat_pelatihan' | 'sertifikat_pegawai' | 'audit_log' | 'settings' | 'hak_akses_kepsta' | 'manajemen_password';
+export type ActiveTab = 'dashboard' | 'dashboard_tvriss' | 'pegawai' | 'pengajuan' | 'approval' | 'sertifikat_pelatihan' | 'sertifikat_pegawai' | 'audit_log' | 'settings' | 'hak_akses_kepsta' | 'hak_akses_admin_unor' | 'manajemen_password' | 'logbook' | 'logbook_admin';
+
+type MenuGroup = 'MENU_UTAMA' | 'MONITORING' | 'PELATIHAN' | 'ADMINISTRASI';
+
+const GROUP_LABELS: Record<MenuGroup, string> = {
+  MENU_UTAMA: 'Menu Utama',
+  MONITORING: 'Monitoring & Informasi',
+  PELATIHAN: 'Pelatihan Pegawai',
+  ADMINISTRASI: 'Administrasi',
+};
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -11,6 +20,7 @@ interface SidebarProps {
   currentUser?: UserAccount | null;
   currentPegawai?: Pegawai | null;
   activeKepstaRecord?: KepalaStasiunAccessRecord | null;
+  adminUnorAccessRecords?: AdminUnorAccessRecord[];
   pendingVerificationsCount: number;
   pendingApprovalsCount: number;
   pendingCertificatesCount?: number;
@@ -24,122 +34,196 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentUser,
   currentPegawai,
   activeKepstaRecord,
+  adminUnorAccessRecords,
   pendingVerificationsCount,
   pendingApprovalsCount,
   pendingCertificatesCount = 0
 }) => {
   const isKepsta = checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai) || role === 'KEPALA_STASIUN';
   const isAdmin = (currentUser?.role === 'ADMIN_SDM' || currentUser?.role === 'SUPER_ADMIN' || role === 'ADMIN_SDM' || role === 'SUPER_ADMIN') && !isKepsta;
+  const myAdminUnorKelompokList = getAdminUnorKelompokList(currentPegawai?.id || currentUser?.employeeId, adminUnorAccessRecords, currentPegawai);
+  const hasAdminUnorAccess = myAdminUnorKelompokList.length > 0;
   const isPegawai = currentUser?.role === 'PEGAWAI' || role === 'PEGAWAI';
 
-  const menuItems = [
+  const menuItems: Array<{
+    id: ActiveTab;
+    label: string;
+    icon: any;
+    badge: number | null;
+    badgeColor?: string;
+    isNew?: boolean;
+    show: boolean;
+    group: MenuGroup;
+  }> = [
     {
-      id: 'dashboard' as ActiveTab,
+      id: 'dashboard',
       label: isAdmin ? 'Dashboard Admin' : (isKepsta ? 'Dashboard Monitoring' : 'Dashboard Pegawai'),
       icon: LayoutDashboard,
       badge: null,
       show: true,
+      group: 'MENU_UTAMA',
     },
     {
-      id: 'sertifikat_pelatihan' as ActiveTab,
-      label: 'Sertifikat Pelatihan',
-      icon: Award,
+      id: 'dashboard_tvriss',
+      label: 'Dashboard TVRI Sumsel',
+      icon: BarChart3,
       badge: null,
-      show: isPegawai,
+      isNew: true,
+      show: true,
+      group: 'MONITORING',
     },
     {
-      id: 'sertifikat_pegawai' as ActiveTab,
-      label: isKepsta ? 'Monitoring Sertifikat' : 'Verifikasi Sertifikat',
-      icon: FileCheck,
-      badge: isAdmin && pendingCertificatesCount > 0 ? pendingCertificatesCount : null,
-      badgeColor: 'bg-amber-500 text-slate-950 font-bold',
-      show: isAdmin || isKepsta,
+      id: 'logbook',
+      label: 'Logbook Harian',
+      icon: ClipboardList,
+      badge: null,
+      isNew: true,
+      show: !isAdmin,
+      group: 'MONITORING',
     },
     {
-      id: 'pengajuan' as ActiveTab,
+      id: 'logbook_admin',
+      label: 'Rekap Logbook Per Unor',
+      icon: Users2,
+      badge: null,
+      show: isAdmin || isKepsta || hasAdminUnorAccess,
+      group: 'MONITORING',
+    },
+    {
+      id: 'pengajuan',
       label: isAdmin ? 'Data Pelatihan Pegawai' : (isKepsta ? 'Monitoring Pelatihan' : 'Riwayat Pelatihan Saya'),
       icon: FileText,
       badge: null,
       show: true,
+      group: 'PELATIHAN',
     },
     {
-      id: 'approval' as ActiveTab,
+      id: 'approval',
       label: isKepsta ? 'Persetujuan Kepsta' : 'Verifikasi & Approval',
       icon: CheckSquare,
       badge: isKepsta ? (pendingApprovalsCount > 0 ? pendingApprovalsCount : null) : (isAdmin && pendingVerificationsCount > 0 ? pendingVerificationsCount : null),
       badgeColor: isKepsta ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-blue-600 text-white font-bold',
       show: isAdmin || isKepsta,
+      group: 'PELATIHAN',
     },
     {
-      id: 'pegawai' as ActiveTab,
+      id: 'sertifikat_pegawai',
+      label: isKepsta ? 'Monitoring Sertifikat' : 'Verifikasi Sertifikat',
+      icon: FileCheck,
+      badge: isAdmin && pendingCertificatesCount > 0 ? pendingCertificatesCount : null,
+      badgeColor: 'bg-amber-500 text-slate-950 font-bold',
+      show: isAdmin || isKepsta,
+      group: 'PELATIHAN',
+    },
+    {
+      id: 'sertifikat_pelatihan',
+      label: 'Sertifikat Pelatihan',
+      icon: Award,
+      badge: null,
+      show: isPegawai,
+      group: 'PELATIHAN',
+    },
+    {
+      id: 'pegawai',
       label: isKepsta ? 'Monitoring Data Pegawai' : 'Data Pegawai TVRI',
       icon: Users,
       badge: null,
       show: isAdmin || isKepsta,
+      group: 'ADMINISTRASI',
     },
     {
-      id: 'manajemen_password' as ActiveTab,
+      id: 'manajemen_password',
       label: 'Manajemen Password Pegawai',
       icon: Key,
       badge: null,
       show: isAdmin,
+      group: 'ADMINISTRASI',
     },
     {
-      id: 'hak_akses_kepsta' as ActiveTab,
+      id: 'hak_akses_kepsta',
       label: 'Hak Akses Kepala Stasiun',
       icon: Crown,
       badge: null,
       show: isAdmin,
+      group: 'ADMINISTRASI',
     },
     {
-      id: 'audit_log' as ActiveTab,
+      id: 'hak_akses_admin_unor',
+      label: 'Hak Akses Admin Unor',
+      icon: Users2,
+      badge: null,
+      show: isAdmin,
+      group: 'ADMINISTRASI',
+    },
+    {
+      id: 'audit_log',
       label: 'Audit Log & Keamanan System',
       icon: History,
       badge: null,
       show: isAdmin || isKepsta,
+      group: 'ADMINISTRASI',
     },
     {
-      id: 'settings' as ActiveTab,
+      id: 'settings',
       label: 'Pengaturan System',
       icon: SettingsIcon,
       badge: null,
       show: isAdmin,
+      group: 'ADMINISTRASI',
     }
   ];
 
+  const groupOrder: MenuGroup[] = ['MENU_UTAMA', 'MONITORING', 'PELATIHAN', 'ADMINISTRASI'];
 
   return (
     <aside className="w-full md:w-64 bg-white border-r border-slate-200/80 shrink-0 flex flex-col justify-between py-5 shadow-sm">
-      <div className="space-y-6">
-        {/* Navigation Section */}
-        <div className="px-3 space-y-1">
-          <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
-            Menu Utama SIAP
-          </p>
-          {menuItems.filter(item => item.show).map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
+      <div className="space-y-5 overflow-y-auto">
+        {/* Navigation Sections */}
+        <div className="px-3 space-y-4">
+          {groupOrder.map((groupKey) => {
+            const itemsInGroup = menuItems.filter(item => item.group === groupKey && item.show);
+            if (itemsInGroup.length === 0) return null;
+
             return (
-              <button
-                key={item.id}
-                id={`nav-item-${item.id}`}
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-all duration-150 cursor-pointer ${
-                  isActive
-                    ? 'bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-900 text-white font-extrabold shadow-md shadow-blue-950/20 border border-blue-800/80 ring-1 ring-blue-700/40'
-                    : 'text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 font-semibold'
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 min-w-0">
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-amber-300' : 'text-slate-500'}`} />
-                  <span className="truncate">{item.label}</span>
-                </div>
-                {item.badge !== null && item.badge > 0 && (
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full shadow-sm shrink-0 ${item.badgeColor || 'bg-amber-400 text-slate-950 font-black'}`}>
-                    {item.badge}
-                  </span>
-                )}
-              </button>
+              <div key={groupKey} className="space-y-1">
+                <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
+                  {GROUP_LABELS[groupKey]}
+                </p>
+                {itemsInGroup.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      id={`nav-item-${item.id}`}
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-all duration-150 cursor-pointer ${
+                        isActive
+                          ? 'bg-gradient-to-r from-blue-950 via-blue-900 to-indigo-900 text-white font-extrabold shadow-md shadow-blue-950/20 border border-blue-800/80 ring-1 ring-blue-700/40'
+                          : 'text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 font-semibold'
+                      }`}
+                    >
+                      <div className="flex items-center space-x-2.5 min-w-0">
+                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-amber-300' : 'text-slate-500'}`} />
+                        <span className="truncate">{item.label}</span>
+                        {item.isNew && (
+                          <span className={`flex items-center space-x-0.5 text-[9px] px-1.5 py-0.5 rounded-full font-black shrink-0 ${
+                            isActive ? 'bg-amber-300 text-blue-950' : 'bg-amber-400 text-slate-950'
+                          }`}>
+                            <Sparkles className="w-2.5 h-2.5" />
+                            <span>BARU</span>
+                          </span>
+                        )}
+                      </div>
+                      {item.badge !== null && item.badge > 0 && (
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full shadow-sm shrink-0 ${item.badgeColor || 'bg-amber-400 text-slate-950 font-black'}`}>
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </div>
