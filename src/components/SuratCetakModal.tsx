@@ -167,8 +167,8 @@ export const SuratCetakModal: React.FC<SuratCetakModalProps> = ({ submission, on
                 </div>
               </div>
 
-              <p className="font-black underline text-slate-900">EFLIANTY ANALISA</p>
-              <p className="font-mono text-[10px] text-slate-600 font-bold">NIP. 197003061998032006</p>
+              <p className="font-black underline text-slate-900">Tb. Mohamad Yusuf Hidayat, S.Sos., MM.</p>
+              <p className="font-mono text-[10px] text-slate-600 font-bold">NIP. 197303111997031002</p>
             </div>
           </div>
         </div>

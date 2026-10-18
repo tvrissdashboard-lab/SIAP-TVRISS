@@ -47,7 +47,7 @@ function formatTanggalDiklat(mulai: string, selesai: string): string {
 // "Kepala Stasiun" atau "Kasubag". Urutan di sini = urutan prioritas (index 0 = paling atas).
 // PENTING: jika suatu saat pejabatnya berganti orang, cukup ubah nama di daftar ini saja.
 const PRIORITY_LEADERSHIP_NAMES: string[] = [
-  'EFLIANTY ANALISA', // Kepala Stasiun
+  'TB. MOHAMAD YUSUF HIDAYAT, S.SOS., MM.', // Kepala Stasiun
   'TITIN ANDRIANTI'   // Kasubag
 ];
 
@@ -76,7 +76,7 @@ export const RekapPengajuanModal: React.FC<RekapPengajuanModalProps> = ({
       if (namePriority !== -1) return namePriority;
 
       const j = (p.jabatan || '').toLowerCase();
-      if (j.includes('kepala stasiun')) return 0;
+      if (j.includes('kepala stasiun') || j.includes('kepala tvri stasiun')) return 0;
       if (j.includes('kepala sub bagian') || j.includes('kasubag') || j.includes('ka. sub bagian') || j.includes('kabag')) return 1;
       return PRIORITY_LEADERSHIP_NAMES.length + 1; // di bawah semua nama prioritas
     };

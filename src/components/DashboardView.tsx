@@ -126,7 +126,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           {/* Right Column: Prominent Action Buttons */}
-          <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center lg:items-end justify-end gap-2.5 shrink-0">
+          <div className="lg:col-span-4 min-w-0 flex flex-col sm:flex-row sm:flex-wrap lg:flex-col xl:flex-row xl:flex-wrap items-stretch sm:items-center lg:items-end justify-end gap-2.5">
             <button
               onClick={() => {
                 if (onNewSubmission) {
