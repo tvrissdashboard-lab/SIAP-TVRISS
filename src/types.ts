@@ -19,11 +19,6 @@ export interface Pegawai {
   golPangkat: string; // e.g. "IV c / Pembina Utama Muda", "IX", etc.
   statusPegawai: 'PNS' | 'PPPK' | 'KONTRAK' | string;
   unitKerja: string; // e.g. "UNOR UMUM", "UNOR KEUANGAN", "UNOR TEKNIK", etc.
-  /** Kelompok untuk keperluan rekap admin logbook per-unor. Biasanya sama dengan
-   *  unitKerja, tapi bisa berbeda untuk sub-kelompok khusus (misal sebagian pegawai
-   *  UNOR TEKNIK ditandai "TEKNIK - TRANSMISI & LISTRIK" supaya direkap terpisah
-   *  oleh admin yang berbeda). Kalau kosong, dianggap sama dengan unitKerja. */
-  kelompokRekap?: string;
   email: string;
   aktif: boolean;
   createdAt: string;
@@ -135,25 +130,6 @@ export interface SertifikatPelatihan {
   }[];
 }
 
-export interface LogbookHarian {
-  id: string;
-  employeeId: string;
-  tanggal: string; // YYYY-MM-DD
-  linkEviden?: string;
-  createdAt: string;
-  updatedAt?: string;
-}
-
-export interface LogbookKegiatan {
-  id: string;
-  logbookHarianId: string;
-  jamMulai: string; // HH:mm
-  jamSelesai: string; // HH:mm
-  rincian: string;
-  createdAt: string;
-  updatedAt?: string;
-}
-
 export interface SystemSetting {
   key: string;
   label: string;
@@ -194,54 +170,6 @@ export function isKepalaStasiunPosition(pegawai?: Pegawai | null): boolean {
   if (!pegawai || !pegawai.jabatan) return false;
   const j = pegawai.jabatan.toLowerCase();
   return j.includes('kepala tvri') || j.includes('kepala stasiun') || j.includes('kepsta');
-}
-
-/**
- * Hak akses "Admin Unor" — mengelola rekap logbook untuk 1 Kelompok Rekap tertentu
- * (lihat Pegawai.kelompokRekap). Berbeda dari Kepsta: BISA ADA LEBIH DARI SATU record
- * aktif sekaligus (misal AdminTeknik & AdminTX aktif bersamaan, masing-masing scope
- * kelompok berbeda), jadi TIDAK ada logika "cuma 1 aktif" seperti Kepsta.
- *
- * Diberikan ke pegawai yang SUDAH punya akun SIAP sendiri (bukan akun baru terpisah) —
- * pegawai itu tetap login pakai akunnya sendiri, dan tetap dapat semua menu normal
- * sebagai pegawai (Dashboard, Logbook pribadi, dst), DITAMBAH menu "Rekap Logbook Per
- * Unor" yang terkunci ke kelompokRekap yang di-grant. Role di users_account TETAP
- * 'PEGAWAI' — privilege ini murni datang dari tabel admin_unor_access, sehingga tidak
- * kena isu "role ke-reset ke PEGAWAI setiap kali data pegawai diedit ulang".
- */
-export interface AdminUnorAccessRecord {
-  id: string;
-  employeeId: string;
-  employeeNama: string;
-  employeeNip: string;
-  employeeJabatan: string;
-  kelompokRekap: string;
-  status: 'AKTIF' | 'TIDAK_AKTIF';
-  grantedAt: string;
-  grantedBy: string;
-  revokedAt?: string;
-  revokedBy?: string;
-}
-
-/**
- * Daftar Kelompok Rekap yang boleh diakses (rekap-nya) oleh 1 pegawai, berdasarkan
- * seluruh record AKTIF miliknya di admin_unor_access. Array kosong = tidak punya
- * hak akses Admin Unor sama sekali.
- */
-export function getAdminUnorKelompokList(
-  employeeId: string | null | undefined,
-  allAccessRecords: AdminUnorAccessRecord[] | null | undefined,
-  pegawai?: Pegawai | null
-): string[] {
-  if (!allAccessRecords || allAccessRecords.length === 0) return [];
-  return allAccessRecords
-    .filter(r => {
-      if (r.status !== 'AKTIF') return false;
-      if (employeeId && (r.employeeId === employeeId || r.employeeNip === employeeId)) return true;
-      if (pegawai && (pegawai.id === r.employeeId || pegawai.nip === r.employeeNip)) return true;
-      return false;
-    })
-    .map(r => r.kelompokRekap);
 }
 
 /**

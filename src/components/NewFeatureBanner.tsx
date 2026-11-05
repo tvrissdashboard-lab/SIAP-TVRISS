@@ -30,7 +30,7 @@ export const NewFeatureBanner: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
         <div className="flex items-center space-x-2 text-xs font-bold min-w-0">
           <Sparkles className="w-4 h-4 shrink-0" />
-          <span className="truncate">🎉 Fitur baru: Dashboard TVRI Sumsel &amp; Logbook Harian kini tersedia — buka di menu "Monitoring & Informasi".</span>
+          <span className="truncate">🎉 Fitur baru: Dashboard TVRI Sumsel kini tersedia — buka di menu "Monitoring & Informasi".</span>
         </div>
         <button
           onClick={handleDismiss}

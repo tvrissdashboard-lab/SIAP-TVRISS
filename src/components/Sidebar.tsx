@@ -1,8 +1,8 @@
 import React from 'react';
-import { LayoutDashboard, Users, FileText, CheckSquare, History, Settings as SettingsIcon, Award, FileCheck, ShieldCheck, Crown, Key, ClipboardList, Users2, Sparkles, BarChart3 } from 'lucide-react';
-import { Role, UserAccount, Pegawai, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege, AdminUnorAccessRecord, getAdminUnorKelompokList } from '../types';
+import { LayoutDashboard, Users, FileText, CheckSquare, History, Settings as SettingsIcon, Award, FileCheck, ShieldCheck, Crown, Key, Sparkles, BarChart3 } from 'lucide-react';
+import { Role, UserAccount, Pegawai, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege } from '../types';
 
-export type ActiveTab = 'dashboard' | 'dashboard_tvriss' | 'pegawai' | 'pengajuan' | 'approval' | 'sertifikat_pelatihan' | 'sertifikat_pegawai' | 'audit_log' | 'settings' | 'hak_akses_kepsta' | 'hak_akses_admin_unor' | 'manajemen_password' | 'logbook' | 'logbook_admin';
+export type ActiveTab = 'dashboard' | 'dashboard_tvriss' | 'pegawai' | 'pengajuan' | 'approval' | 'sertifikat_pelatihan' | 'sertifikat_pegawai' | 'audit_log' | 'settings' | 'hak_akses_kepsta' | 'manajemen_password';
 
 type MenuGroup = 'MENU_UTAMA' | 'MONITORING' | 'PELATIHAN' | 'ADMINISTRASI';
 
@@ -20,7 +20,6 @@ interface SidebarProps {
   currentUser?: UserAccount | null;
   currentPegawai?: Pegawai | null;
   activeKepstaRecord?: KepalaStasiunAccessRecord | null;
-  adminUnorAccessRecords?: AdminUnorAccessRecord[];
   pendingVerificationsCount: number;
   pendingApprovalsCount: number;
   pendingCertificatesCount?: number;
@@ -34,15 +33,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentUser,
   currentPegawai,
   activeKepstaRecord,
-  adminUnorAccessRecords,
   pendingVerificationsCount,
   pendingApprovalsCount,
   pendingCertificatesCount = 0
 }) => {
   const isKepsta = checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai) || role === 'KEPALA_STASIUN';
   const isAdmin = (currentUser?.role === 'ADMIN_SDM' || currentUser?.role === 'SUPER_ADMIN' || role === 'ADMIN_SDM' || role === 'SUPER_ADMIN') && !isKepsta;
-  const myAdminUnorKelompokList = getAdminUnorKelompokList(currentPegawai?.id || currentUser?.employeeId, adminUnorAccessRecords, currentPegawai);
-  const hasAdminUnorAccess = myAdminUnorKelompokList.length > 0;
   const isPegawai = currentUser?.role === 'PEGAWAI' || role === 'PEGAWAI';
 
   const menuItems: Array<{
@@ -70,23 +66,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badge: null,
       isNew: true,
       show: true,
-      group: 'MONITORING',
-    },
-    {
-      id: 'logbook',
-      label: 'Logbook Harian',
-      icon: ClipboardList,
-      badge: null,
-      isNew: true,
-      show: !isAdmin,
-      group: 'MONITORING',
-    },
-    {
-      id: 'logbook_admin',
-      label: 'Rekap Logbook Per Unor',
-      icon: Users2,
-      badge: null,
-      show: isAdmin || isKepsta || hasAdminUnorAccess,
       group: 'MONITORING',
     },
     {
@@ -143,14 +122,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'hak_akses_kepsta',
       label: 'Hak Akses Kepala Stasiun',
       icon: Crown,
-      badge: null,
-      show: isAdmin,
-      group: 'ADMINISTRASI',
-    },
-    {
-      id: 'hak_akses_admin_unor',
-      label: 'Hak Akses Admin Unor',
-      icon: Users2,
       badge: null,
       show: isAdmin,
       group: 'ADMINISTRASI',

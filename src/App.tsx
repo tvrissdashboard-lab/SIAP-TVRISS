@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  Pegawai, UserAccount, PengajuanPelatihan, ApprovalHistoryItem, AuditLogItem, Role, SubmissionStatus, SertifikatPelatihan, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege, AdminUnorAccessRecord, getAdminUnorKelompokList
+  Pegawai, UserAccount, PengajuanPelatihan, ApprovalHistoryItem, AuditLogItem, Role, SubmissionStatus, SertifikatPelatihan, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege
 } from './types';
 import { Storage, generateDefaultPassword, hashPassword } from './lib/storage';
 import { SessionManager } from './lib/session';
@@ -16,10 +16,7 @@ import { SertifikatPegawaiView } from './components/SertifikatPegawaiView';
 import { AuditLogView } from './components/AuditLogView';
 import { SettingsView } from './components/SettingsView';
 import { KepalaStasiunAccessManagementView } from './components/KepalaStasiunAccessManagementView';
-import { AdminUnorAccessManagementView } from './components/AdminUnorAccessManagementView';
 import { NewFeatureBanner } from './components/NewFeatureBanner';
-import { LogbookView } from './components/LogbookView';
-import { LogbookAdminView } from './components/LogbookAdminView';
 import { DashboardTvrissView } from './components/DashboardTvrissView';
 import { ManajemenPasswordView } from './components/ManajemenPasswordView';
 import { LoginPage } from './components/LoginPage';
@@ -53,7 +50,6 @@ function MainAppContent() {
   const [certificates, setCertificates] = useState<SertifikatPelatihan[]>([]);
   const [activeKepstaRecord, setActiveKepstaRecord] = useState<KepalaStasiunAccessRecord | null>(null);
   const [allAccessRecords, setAllAccessRecords] = useState<KepalaStasiunAccessRecord[]>([]);
-  const [adminUnorAccessRecords, setAdminUnorAccessRecords] = useState<AdminUnorAccessRecord[]>([]);
 
   // Auth State
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
@@ -97,7 +93,7 @@ function MainAppContent() {
   // Initialize & Synchronize All Data & Session from Storage
   const loadData = async () => {
     await Storage.init();
-    const [pList, uList, sList, hList, lList, cList, kepstaActive, kepstaAll, adminUnorAll] = await Promise.all([
+    const [pList, uList, sList, hList, lList, cList, kepstaActive, kepstaAll] = await Promise.all([
       Storage.getPegawai(),
       Storage.getUsers(),
       Storage.getSubmissions(),
@@ -105,8 +101,7 @@ function MainAppContent() {
       Storage.getAuditLogs(),
       Storage.getCertificates(),
       Storage.getActiveKepalaStasiunAccess(),
-      Storage.getKepalaStasiunAccessRecords(),
-      Storage.getAdminUnorAccessRecords()
+      Storage.getKepalaStasiunAccessRecords()
     ]);
 
     setPegawaiList(pList);
@@ -117,7 +112,6 @@ function MainAppContent() {
     setCertificates(cList);
     setActiveKepstaRecord(kepstaActive);
     setAllAccessRecords(kepstaAll);
-    setAdminUnorAccessRecords(adminUnorAll);
 
     // Verify Session
     const activeSession = SessionManager.getValidSession();
@@ -232,21 +226,16 @@ function MainAppContent() {
     if (role === 'SUPER_ADMIN' || role === 'ADMIN_SDM') return true;
 
     const hasKepstaPrivilege = checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai);
-    const myAdminUnorKelompokList = getAdminUnorKelompokList(currentPegawai?.id || currentUser?.employeeId, adminUnorAccessRecords, currentPegawai);
-    const hasAdminUnorAccess = myAdminUnorKelompokList.length > 0;
 
     if (role === 'PEGAWAI') {
       if (hasKepstaPrivilege) {
-        return ['dashboard', 'dashboard_tvriss', 'pengajuan', 'approval', 'sertifikat_pelatihan', 'sertifikat_pegawai', 'pegawai', 'audit_log', 'logbook', 'logbook_admin'].includes(tab);
+        return ['dashboard', 'dashboard_tvriss', 'pengajuan', 'approval', 'sertifikat_pelatihan', 'sertifikat_pegawai', 'pegawai', 'audit_log'].includes(tab);
       }
-      if (hasAdminUnorAccess) {
-        return ['dashboard', 'dashboard_tvriss', 'pengajuan', 'sertifikat_pelatihan', 'audit_log', 'logbook', 'logbook_admin'].includes(tab);
-      }
-      return ['dashboard', 'dashboard_tvriss', 'pengajuan', 'sertifikat_pelatihan', 'audit_log', 'logbook'].includes(tab);
+      return ['dashboard', 'dashboard_tvriss', 'pengajuan', 'sertifikat_pelatihan', 'audit_log'].includes(tab);
     }
 
     if (role === 'KEPALA_STASIUN') {
-      return ['dashboard', 'dashboard_tvriss', 'pengajuan', 'approval', 'sertifikat_pelatihan', 'sertifikat_pegawai', 'pegawai', 'audit_log', 'logbook', 'logbook_admin'].includes(tab);
+      return ['dashboard', 'dashboard_tvriss', 'pengajuan', 'approval', 'sertifikat_pelatihan', 'sertifikat_pegawai', 'pegawai', 'audit_log'].includes(tab);
     }
 
     return false;
@@ -590,7 +579,6 @@ function MainAppContent() {
           currentUser={currentUser}
           currentPegawai={currentPegawai}
           activeKepstaRecord={activeKepstaRecord}
-          adminUnorAccessRecords={adminUnorAccessRecords}
           pendingVerificationsCount={pendingVerificationsCount}
           pendingApprovalsCount={pendingApprovalsCount}
           pendingCertificatesCount={pendingCertificatesCount}
@@ -636,26 +624,6 @@ function MainAppContent() {
                     setAutoOpenCreateSubmission(true);
                     setActiveTab('pengajuan');
                   }}
-                />
-              )}
-
-              {activeTab === 'logbook' && (
-                <LogbookView
-                  currentPegawai={currentPegawai}
-                  onShowSuccess={triggerSuccessNotification}
-                />
-              )}
-
-              {activeTab === 'logbook_admin' && (
-                <LogbookAdminView
-                  pegawaiList={pegawaiList}
-                  allowedKelompokList={
-                    (userRole === 'SUPER_ADMIN' || userRole === 'ADMIN_SDM' ||
-                     checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai) ||
-                     userRole === 'KEPALA_STASIUN')
-                      ? undefined
-                      : getAdminUnorKelompokList(currentPegawai?.id || currentUser?.employeeId, adminUnorAccessRecords, currentPegawai)
-                  }
                 />
               )}
 
@@ -733,17 +701,6 @@ function MainAppContent() {
                   currentPegawai={currentPegawai}
                   activeKepstaRecord={activeKepstaRecord}
                   allAccessRecords={allAccessRecords}
-                  onRefreshData={loadData}
-                  onShowSuccess={triggerSuccessNotification}
-                />
-              )}
-
-              {activeTab === 'hak_akses_admin_unor' && (
-                <AdminUnorAccessManagementView
-                  pegawaiList={pegawaiList}
-                  currentUser={currentUser}
-                  currentPegawai={currentPegawai}
-                  allAccessRecords={adminUnorAccessRecords}
                   onRefreshData={loadData}
                   onShowSuccess={triggerSuccessNotification}
                 />
