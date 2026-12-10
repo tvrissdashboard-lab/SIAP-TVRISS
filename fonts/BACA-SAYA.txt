@@ -1,0 +1,14 @@
+FONT BLANGKO PDF CUTI
+=====================
+PDF cuti memakai font dengan urutan prioritas berikut (nama berkas harus persis):
+
+  Teks biasa : Gotham-Light.otf  atau  Gotham-Light.ttf
+  Teks tebal : Gotham-Medium.otf / Gotham-Medium.ttf / Gotham-Bold.otf / Gotham-Bold.ttf
+               (bila tidak ada, teks tebal ditebalkan dari Gotham Light)
+
+Jika berkas Gotham tidak ada, aplikasi memakai Montserrat Light / SemiBold (font bebas lisensi OFL
+yang paling mirip Gotham) yang sudah disertakan di folder ini.
+
+Gotham adalah font berlisensi (Hoefler&Co). Letakkan berkas Gotham milik/berlisensi TVRI di folder
+ini (public/fonts), lalu jalankan ulang aplikasi / deploy. Berkas font ikut terunduh oleh browser
+pengguna saat membuat PDF, pastikan lisensi web/dokumen TVRI mengizinkan.
