@@ -10,6 +10,7 @@ import { generatePortfolioPDF } from '../lib/pdf';
 import { sendPortfolioEmail } from '../lib/email';
 import { Pagination } from './Pagination';
 import { TvriSumselLogo } from './TvriSumselLogo';
+import { PratinjauBerkas } from './BerkasLink';
 
 interface SertifikatPelatihanViewProps {
   currentPegawai: Pegawai | null;
@@ -868,19 +869,7 @@ export const SertifikatPelatihanView: React.FC<SertifikatPelatihanViewProps> = (
 
               {previewCert.fileUrl && !previewCert.fileUrl.startsWith('blob:') ? (
                 /* Berkas asli sudah diunggah pegawai — tampilkan file aslinya, bukan mock-up */
-                previewCert.fileType === 'image' ? (
-                  <img
-                    src={previewCert.fileUrl}
-                    alt={previewCert.judulPelatihan}
-                    className="w-full max-h-[65vh] object-contain rounded-xl border border-slate-200 bg-slate-50"
-                  />
-                ) : (
-                  <iframe
-                    src={previewCert.fileUrl}
-                    title={previewCert.judulPelatihan}
-                    className="w-full h-[65vh] rounded-xl border border-slate-200 bg-slate-50"
-                  />
-                )
+                <PratinjauBerkas url={previewCert.fileUrl} gambar={previewCert.fileType === 'image'} judul={previewCert.judulPelatihan} />
               ) : (
                 /* Belum ada berkas asli yang diunggah — tampilkan ringkasan resmi bergaya kop surat (terang, memakai logo asli) */
                 <div className="bg-white rounded-2xl p-6 text-slate-800 border-2 border-slate-200 space-y-5">

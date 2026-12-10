@@ -1,5 +1,10 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import type jsPDF from 'jspdf';
+
+// Pustaka PDF (~600 KB) baru diunduh saat tombol unduh PDF ditekan, bukan saat aplikasi dibuka.
+async function muatJsPdf() {
+  const [{ default: JsPdf }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
+  return { JsPdf, autoTable };
+}
 import { Pegawai, SertifikatPelatihan } from '../types';
 
 const NAVY: [number, number, number] = [15, 23, 42];
@@ -101,7 +106,8 @@ export interface PortfolioTrainingRow {
  * Rekapitulasi Pelatihan seorang pegawai, lalu langsung mengunduhnya.
  */
 export async function generatePortfolioPDF(pegawai: Pegawai, trainingList: PortfolioTrainingRow[]): Promise<void> {
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const { JsPdf, autoTable } = await muatJsPdf();
+  const doc = new JsPdf({ unit: 'mm', format: 'a4' });
   const logo = await loadLogoDataUrl();
   let y = drawLetterhead(doc, logo);
   const marginX = 14;
@@ -199,7 +205,8 @@ export async function generatePortfolioPDF(pegawai: Pegawai, trainingList: Portf
  * (bila sudah ada file asli, unduh file aslinya langsung, jangan pakai ini).
  */
 export async function generateCertificateSummaryPDF(cert: SertifikatPelatihan): Promise<void> {
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const { JsPdf, autoTable } = await muatJsPdf();
+  const doc = new JsPdf({ unit: 'mm', format: 'a4' });
   const logo = await loadLogoDataUrl();
   let y = drawLetterhead(doc, logo);
   const marginX = 14;

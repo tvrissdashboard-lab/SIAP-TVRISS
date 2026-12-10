@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, User, Eye, EyeOff, ShieldCheck, AlertCircle, Clock, CheckCircle2 } from 'lucide-react';
-import { UserAccount, Pegawai } from '../types';
-import { hashPassword, Storage } from '../lib/storage';
+import { Storage } from '../lib/storage';
+import { setIngatSaya } from '../lib/supabase';
 import { TvriSumselLogo } from './TvriSumselLogo';
 
 interface LoginPageProps {
-  usersList: UserAccount[];
-  pegawaiList: Pegawai[];
-  onLoginSuccess: (user: UserAccount, pegawai: Pegawai | null, rememberMe: boolean) => void;
+  /** Dipanggil setelah sesi Supabase berhasil dibuat; App memuat akun & data. */
+  onLoginSuccess: (rememberMe: boolean) => void;
   sessionTimeoutMessage?: string | null;
   successMessage?: string | null;
   onClearTimeoutMessage?: () => void;
@@ -15,24 +14,8 @@ interface LoginPageProps {
 
 const LOCKOUT_KEY = 'siap_sumsel_login_lockout_v1';
 const FAILED_COUNT_KEY = 'siap_sumsel_failed_login_count_v1';
-const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
-
-function getBrowserName(): string {
-  const ua = navigator.userAgent;
-  if (ua.includes('Firefox')) return 'Mozilla Firefox';
-  if (ua.includes('Edg')) return 'Microsoft Edge';
-  if (ua.includes('Chrome')) return 'Google Chrome';
-  if (ua.includes('Safari')) return 'Apple Safari';
-  return 'Browser Standard';
-}
-
-function getIpAddress(): string {
-  return '192.168.10.42 (Internal TVRI Sumsel)';
-}
 
 export const LoginPage: React.FC<LoginPageProps> = ({
-  usersList,
-  pegawaiList,
   onLoginSuccess,
   sessionTimeoutMessage,
   successMessage,
@@ -83,33 +66,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     return () => clearInterval(timer);
   }, [lockoutRemainingSec]);
 
-  const recordFailedAttempt = async (inputUsername: string, matchedPegawai?: Pegawai | null, reason?: string) => {
-    const rawCount = localStorage.getItem(FAILED_COUNT_KEY);
-    const currentCount = rawCount ? parseInt(rawCount, 10) + 1 : 1;
-    localStorage.setItem(FAILED_COUNT_KEY, currentCount.toString());
-
-    await Storage.addAuditLog({
-      userId: inputUsername,
-      userName: matchedPegawai?.nama || inputUsername,
-      action: 'LOGIN_FAILED',
-      module: 'AUTH',
-      description: `Percobaan login gagal untuk NIP/Username ${inputUsername}: ${reason || 'Kredensial tidak valid'} (Percobaan ${currentCount}/5)`,
-      status: 'FAILED',
-      ipAddress: getIpAddress(),
-      browser: getBrowserName(),
-      role: 'UNAUTHORIZED'
-    });
-
-    if (currentCount >= 5) {
-      const lockoutUntil = Date.now() + FIFTEEN_MINUTES_MS;
-      localStorage.setItem(LOCKOUT_KEY, lockoutUntil.toString());
-      setLockoutRemainingSec(900);
-      setErrorMsg('Anda telah melebihi batas percobaan login. Silakan coba kembali dalam 15 menit.');
-    } else {
-      setErrorMsg(`${reason || 'Password atau Username/NIP salah.'} (Percobaan ${currentCount}/5)`);
-    }
-  };
-
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (lockoutRemainingSec > 0 || isLoading) return;
@@ -129,99 +85,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     }
 
     setIsLoading(true);
-
     try {
-      // 1. Fetch data pegawai & user dari Supabase
-      const freshPegawaiList = await Storage.getPegawai();
-      const freshUsersList = await Storage.getUsers();
-
-      // Cari di data Pegawai
-      const matchedPegawai = freshPegawaiList.find(
-        p => p.nip === cleanInput || p.id === cleanInput || (p.nip && p.nip.replace(/\D/g, '') === cleanInput.replace(/\D/g, ''))
-      ) || pegawaiList.find(
-        p => p.nip === cleanInput || p.id === cleanInput || (p.nip && p.nip.replace(/\D/g, '') === cleanInput.replace(/\D/g, ''))
-      );
-
-      // Cari di data Akun Login
-      let matchedUser = freshUsersList.find(
-        u => u.username === cleanInput || (matchedPegawai && u.employeeId === matchedPegawai.id)
-      ) || usersList.find(
-        u => u.username === cleanInput || (matchedPegawai && u.employeeId === matchedPegawai.id)
-      );
-
-      // Fallback khusus Akun Admin
-      if (cleanInput === 'admin' && !matchedUser) {
-        matchedUser = {
-          id: 'USR00002',
-          employeeId: '',
-          username: 'admin',
-          passwordHash: hashPassword('sdmtvrisumsel'),
-          role: 'ADMIN_SDM',
-          isFirstLogin: false,
-          mustChangePassword: false,
-          isActive: true,
-          createdAt: new Date().toISOString()
-        };
-      }
-
-      if (!matchedPegawai && !matchedUser) {
-        await recordFailedAttempt(cleanInput, null, `Username/NIP "${cleanInput}" tidak terdaftar`);
-        setIsLoading(false);
+      // Password dicek di SERVER (fungsi siap_login + Supabase Auth), bukan di browser.
+      // Hitungan salah password & kunci 15 menit juga dicatat di server.
+      setIngatSaya(rememberMe);
+      const hasil = await Storage.masuk(cleanInput, cleanPass);
+      if (!hasil.ok) {
+        if (hasil.terkunci) {
+          const detik = hasil.sisaDetik || 900;
+          localStorage.setItem(LOCKOUT_KEY, String(Date.now() + detik * 1000));
+          setLockoutRemainingSec(detik);
+        }
+        setErrorMsg(hasil.pesan || 'Password atau Username/NIP salah.');
         return;
       }
-
-      if (matchedPegawai && matchedPegawai.aktif === false) {
-        await recordFailedAttempt(cleanInput, matchedPegawai, `Akun pegawai ${matchedPegawai.nama} berstatus NON-AKTIF`);
-        setIsLoading(false);
-        return;
-      }
-
-      if (matchedUser && !matchedUser.isActive) {
-        await recordFailedAttempt(cleanInput, matchedPegawai, `Akun pengguna ${cleanInput} non-aktif`);
-        setIsLoading(false);
-        return;
-      }
-
-      if (!matchedUser) {
-        await recordFailedAttempt(cleanInput, matchedPegawai, 'Gagal memverifikasi akun pengguna');
-        setIsLoading(false);
-        return;
-      }
-
-      // Verifikasi Hash Password
-      // CATATAN KEAMANAN (diperbaiki 2026-08-18): sebelumnya ada bypass
-      // `|| cleanPass === 'sdmtvrisumsel'` di sini yang membuat string
-      // tersebut berfungsi sebagai password universal untuk SEMUA akun
-      // (bukan cuma admin). Sudah dihapus — verifikasi kini murni
-      // membandingkan hash password akun yang bersangkutan.
-      const inputHash = hashPassword(cleanPass);
-      let isPassValid = matchedUser.passwordHash === inputHash;
-
-      if (!isPassValid) {
-        await recordFailedAttempt(cleanInput, matchedPegawai, 'Password yang Anda masukkan salah');
-        setIsLoading(false);
-        return;
-      }
-
       localStorage.removeItem(FAILED_COUNT_KEY);
       localStorage.removeItem(LOCKOUT_KEY);
-
-      await Storage.addAuditLog({
-        userId: matchedUser.id,
-        userName: matchedPegawai?.nama || (matchedUser.role === 'ADMIN_SDM' ? 'Admin' : matchedUser.username),
-        action: 'LOGIN_SUCCESS',
-        module: 'AUTH',
-        description: `Login berhasil ke portal SIAP SUMSEL (Role: ${matchedUser.role})`,
-        status: 'SUCCESS',
-        ipAddress: getIpAddress(),
-        browser: getBrowserName(),
-        role: matchedUser.role
-      });
-
-      onLoginSuccess(matchedUser, matchedPegawai || null, rememberMe);
+      setPassword('');
+      onLoginSuccess(rememberMe);
     } catch (err) {
       console.error('[LOGIN ERROR]', err);
-      setErrorMsg('Terjadi kendala jaringan saat terhubung ke database. Silakan coba lagi.');
+      setErrorMsg('Terjadi kendala jaringan saat terhubung ke server. Silakan coba lagi.');
     } finally {
       setIsLoading(false);
     }

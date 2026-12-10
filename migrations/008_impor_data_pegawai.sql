@@ -1,0 +1,229 @@
+-- 008: Impor data pegawai dari Excel DATA_PEGAWAI_TVRI_SUMSEL (TMT, No. HP, unor Program/Berita, saldo cuti 2026)
+-- Jalankan SETELAH migration 004, 005, 006, 007. Aman dijalankan ulang.
+-- Pencocokan pegawai memakai NIP (bukan nama), jadi perbedaan penulisan nama tidak berpengaruh.
+-- Tabel sementara (imp_*) hilang otomatis saat sesi SQL Editor berakhir.
+-- Aturan: tidak menimpa data yang sudah ada (TMT / No. HP yang sudah terisi, saldo 2026 yang sudah diinput Admin).
+-- Alam Gunawan dan Juniawan sengaja tidak disertakan (sudah pindah satker).
+drop table if exists imp_match;
+drop table if exists imp_pegawai;
+
+create temp table imp_pegawai (
+  nips text[], nama text, unit text, tmt date, no_hp text, bawaan numeric, terpakai numeric
+);
+
+insert into imp_pegawai values
+  (array['197003061998032006'], 'EFLIANTY ANALISA', 'UNOR UMUM', date '1998-03-01', '082372147794', 6, 0),
+  (array['196709211992031005'], 'EKA BUDI WIGIYANTA', 'UNOR BERITA', date '1992-03-01', '08127109753', 6, 0),
+  (array['196809051997032003'], 'LISBARA RISQI', 'UNOR KEUANGAN', date '1997-03-01', '081278467676', 6, 0),
+  (array['196811102014091001'], 'MULYANI', 'UNOR TEKNIK', date '2014-09-01', '08117191011', 0, 0),
+  (array['196811151993031003'], 'AHMAD ZULTOYO', 'UNOR TEKNIK', date '1993-03-01', '081373710819', 6, 0),
+  (array['196812231992032002'], 'ARISTASARI', 'UNOR PROGRAM', date '1992-03-01', '0895800920100', 6, 0),
+  (array['196812272014091001'], 'MAHMUD', 'UNOR TEKNIK', date '2014-09-01', '081273664490', 6, 0),
+  (array['196901021996032002'], 'RITA NIARTI', 'UNOR PENGEMBANGAN USAHA', date '1996-03-01', '081278376977', 0, 3),
+  (array['196904012014091001'], 'ALI USMAN', 'UNOR TEKNIK', date '2014-09-01', '082279743979', 6, 0),
+  (array['196906011998031011'], 'SUTIO', 'UNOR TEKNIK', date '1998-03-01', '08127326519', 6, 0),
+  (array['196906062014092002'], 'HENY WIDIANTI', 'UNOR UMUM', date '2014-09-01', '081272948323', 4, 0),
+  (array['196906141994031002'], 'RIZAL RUSMAN', 'UNOR TEKNIK', date '1994-03-01', '089523929680', 6, 0),
+  (array['196907142014091002'], 'KARSIM', 'UNOR TEKNIK', date '2014-09-01', '085267974191', 6, 0),
+  (array['196908231998032002'], 'NURZAITI', 'UNOR PROGRAM', date '1998-03-01', '08127134269', 0, 2),
+  (array['196909191994122002'], 'SARJANA', 'UNOR KEUANGAN', date '1994-12-01', '081373028993', 6, 0),
+  (array['196910071999031001'], 'DEDI DANIALDI PUSPA NEGARA', 'UNOR BERITA', date '1999-03-01', '085658980765', 6, 0),
+  (array['196910311999032001'], 'YENNI SURYANI', 'UNOR KONTEN MEDIA BARU', date '1999-03-01', '082387128388', 0, 11),
+  (array['196910111994031002'], 'RAMOS HSK', 'UNOR BERITA', date '1994-03-01', '081373110717', 6, 0),
+  (array['197005231991031003'], 'ZAMZAM', 'UNOR TEKNIK', date '1991-03-01', '082278317533', 6, 0),
+  (array['197007171991031004'], 'BUSTAMI', 'UNOR TEKNIK', date '1991-03-01', '081367445574', 5, 0),
+  (array['197008211998032002'], 'JUMIATI', 'UNOR KEUANGAN', date '1998-03-01', '082175624310', 5, 0),
+  (array['197008261994032003'], 'SRI NELLY HERAWATI', 'UNOR PENGEMBANGAN USAHA', date '1994-03-01', '081273864949', 0, 1),
+  (array['197010011999031006'], 'MUHAMMAD RIDHWAN', 'UNOR PROGRAM', date '1999-03-01', '0811780111', 0, 0),
+  (array['197102151993031004'], 'MUHAMAD EDISON', 'UNOR UMUM', date '1993-03-01', '085809734284', 6, 0),
+  (array['197103101994032006'], 'MARHAMAH IDAWATI', 'UNOR BERITA', date '1993-03-01', '085183197155', 1, 0),
+  (array['197104081993031007'], 'INDRA JUNAIDI', 'UNOR TEKNIK', date '1993-03-01', '082175802178', 6, 0),
+  (array['197108101991031002'], 'AGUS SALIM', 'UNOR TEKNIK', date '1993-03-01', '081278150180', 6, 0),
+  (array['197109061993032001'], 'DWI HARTATI', 'UNOR PROGRAM', date '1993-03-01', '081279930971', 2, 0),
+  (array['197201151994032005'], 'MELLITA DIANALIA', 'UNOR UMUM', date '1994-03-01', '08127125449', 0, 0),
+  (array['197203292014091002'], 'HERRY', 'UNOR PROGRAM', date '2014-03-01', '083113508873', 4, 0),
+  (array['197205121993022001'], 'YUNIARTININGSIH', 'UNOR BERITA', date '1993-02-01', '085266195554', 3, 0),
+  (array['197206161994031002'], 'HAERU NASRI', 'UNOR PROGRAM', date '1994-03-01', '082307000809', 6, 0),
+  (array['197207311992032002'], 'LIDYA ULY CATHERINE', 'UNOR PROGRAM', date '1992-03-01', '08127362369', 3, 0),
+  (array['197209292014092001'], 'YENNI ANGRAINI', 'UNOR KEUANGAN', date '2014-09-01', '081274422443', 6, 0),
+  (array['197303031994032004'], 'AZNAWATI', 'UNOR PROGRAM', date '1994-03-01', '0811789940', 6, 0),
+  (array['197303232014091002'], 'BAMBANG IRAWANSYAH', 'UNOR TEKNIK', date '2014-09-01', '082373861868', 6, 0),
+  (array['197304242014091002'], 'ZAKARIA', 'UNOR TEKNIK', date '2014-09-01', '082179502767', 6, 0),
+  (array['197305012025211020'], 'INDRAWAN SAPUTRA', 'UNOR UMUM', date '2025-10-01', '081271791542', 0, 12),
+  (array['197403242014091001'], 'ANTONI ZAINAL', 'UNOR TEKNIK', date '2014-09-01', null::text, 6, 0),
+  (array['197404162014091001'], 'FERRYZAL', 'UNOR TEKNIK', date '2014-09-01', '085200651277', 6, 0),
+  (array['197405121993031002'], 'ALPATONI', 'UNOR TEKNIK', date '1993-03-01', '081367618093', 2, 0),
+  (array['197409051994031009'], 'MUHLISIN', 'UNOR TEKNIK', date '1994-03-01', '081367304574', 6, 0),
+  (array['197506131994121001'], 'WIJAYA KUSUMA PUTRA', 'UNOR BERITA', date '1994-12-01', '081273344190', 0, 5),
+  (array['197508072022211005'], 'ERWIN ARDIANSYAH', 'UNOR PROGRAM', date '2022-04-01', '0818757545', 6, 0),
+  (array['197609101999032002'], 'TITIN ANDRIANTI', 'UNOR UMUM', date '1999-03-01', '085367993229', 5, 0),
+  (array['197702172014091003'], 'SUTOPO', 'UNOR TEKNIK', date '2014-09-01', '082176654554', 6, 0),
+  (array['197704092014091001'], 'ZAINI', 'UNOR TEKNIK', date '2014-09-01', '083173793373', 6, 0),
+  (array['197709262014092001'], 'FITRIA DWI HASTUTI', 'UNOR TEKNIK', date '2014-09-01', '082183888819', 6, 0),
+  (array['197807112014091001'], 'DAHLAN', 'UNOR TEKNIK', date '2014-09-01', '082373861868', 6, 0),
+  (array['197909092025211036'], 'EFRAN', 'UNOR PROGRAM', date '2025-10-01', '085381776848', 0, 12),
+  (array['198009232022211006'], 'MUSLIM', 'UNOR TEKNIK', date '2022-04-01', '085377144110', 6, 0),
+  (array['198212042022211006'], 'DONAL EBENHEISER NDOLU', 'UNOR TEKNIK', date '2022-04-01', '081373567605', 6, 0),
+  (array['198302012022211014'], 'FRANS REZA', 'UNOR BERITA', date '2022-04-01', '081368110730', 0, 0),
+  (array['198305052025211060'], 'MEYDIANSYAH', 'UNOR UMUM', date '2025-10-01', '089620899909', 0, 12),
+  (array['198307262022212031'], 'ARI EKA SARI', 'UNOR BERITA', date '2022-04-01', '081278585970', 6, 0),
+  (array['198307282022211016'], 'MUZHAR APANDI', 'UNOR KONTEN MEDIA BARU', date '2022-04-01', '08117103310', 6, 0),
+  (array['198312102022211012'], 'IBNU HAJAR', 'UNOR TEKNIK', date '2022-04-01', '085268321843', 0, 9),
+  (array['198401222022211008'], 'YANCE ERNANTA', 'UNOR TEKNIK', date '2022-04-01', '082182920597', 6, 0),
+  (array['198404232022211011'], 'HIMAWAN', 'UNOR TEKNIK', date '2022-04-01', '081273130002', 1, 0),
+  (array['198405252025211038'], 'RULI ANSORI', 'UNOR PROGRAM', date '2025-04-01', '081366041845', 0, 0),
+  (array['198412232022211013'], 'FARIHOYAS KALAMONAN', 'UNOR KONTEN MEDIA BARU', date '2022-04-01', '081373706600', 6, 0),
+  (array['198604052025212045'], 'NUR APRIANI', 'UNOR PENGEMBANGAN USAHA', date '2025-10-01', '089604288973', 0, 12),
+  (array['198607072025211067'], 'CIKO MARADONA SIREGAR', 'UNOR UMUM', date '2025-10-01', '085267990440', 0, 12),
+  (array['198608022022211005'], 'AGUS WULAN AFIT', 'UNOR TEKNIK', date '2022-04-01', '08117899976', 6, 0),
+  (array['198709032022031002'], 'RENGGA ARISTA', 'UNOR KEUANGAN', date '2022-03-01', '081273235341', 0, 3),
+  (array['198707192022211010'], 'TIRTA DHARMA WANAGIRI', 'UNOR KONTEN MEDIA BARU', date '2022-04-01', '081380109909', 1, 0),
+  (array['198712292022211009'], 'HADI SISULO', 'UNOR KONTEN MEDIA BARU', date '2022-04-01', '081240748364', 6, 0),
+  (array['198806182022211006'], 'MUHAMMAD DANIL', 'UNOR TEKNIK', date '2022-04-01', '085367010902', 6, 0),
+  (array['198909292022211012'], 'EDIS BRONSON', 'UNOR TEKNIK', date '2022-04-01', '08117872989', 6, 0),
+  (array['199005192025042001'], 'SRITA PUTRI SURYANI', 'UNOR KEUANGAN', date '2025-04-01', '087788066503', 0, 7),
+  (array['199010292020122006'], 'UTARI OKTAVIANTI', 'UNOR TEKNIK', date '2020-12-01', '08972384516', 1, 0),
+  (array['199011202025211021'], 'MUHAMMAD ADE PUTRA', 'UNOR UMUM', date '2025-04-01', '081272519230', 0, 0),
+  (array['199012272025042003'], 'RIZKY DINA MAHRIZA', 'UNOR KEUANGAN', date '2025-04-01', '085266930900', 0, 0),
+  (array['199105072023211015'], 'MARDIANSYAH HAFIZ NASUTION', 'UNOR TEKNIK', date '2023-07-01', '085378181858', 0, 4),
+  (array['199110172025211026'], 'AUVI PUTRA FARIN', 'UNOR BERITA', date '2025-10-01', '08117129292', 0, 12),
+  (array['199110302024212002'], 'RANI TARULIA', 'UNOR PENGEMBANGAN USAHA', date '2024-02-01', '082183018303', 6, 0),
+  (array['199112092022211013'], 'RIO DESMUL HARYADI', 'UNOR PROGRAM', date '2022-04-01', '082184829660', 0, 3),
+  (array['199204052023211013'], 'FREDDY', 'UNOR TEKNIK', date '2023-07-01', '081243015480', 0, 1),
+  (array['199205272024211002','199205272024211000'], 'M. BUDI DARMAWAN', 'UNOR TEKNIK', date '2024-02-01', '0895347392857', 6, 0),
+  (array['199209182025041002'], 'ARIF ROSYIDIN', 'UNOR KEUANGAN', date '2025-04-01', '0895339643889', 0, 0),
+  (array['199302102022212015'], 'IKLIMA SEKAR TANJUNG', 'UNOR TEKNIK', date '2022-04-01', '081220347440', 1, 0),
+  (array['199305102024211001'], 'RAGIL HERDA FRANSYOKI', 'UNOR PROGRAM', date '2024-02-01', '08370986733', 1, 0),
+  (array['199306252022031010'], 'ADITYA BAHRIANDI', 'UNOR TEKNIK', date '2022-03-01', '082176454595', 0, 6),
+  (array['199308152025211022'], 'SALEH ALKABIIR', 'UNOR TEKNIK', date '2025-04-01', '08973003434', 0, 0),
+  (array['199310032025041001'], 'DWI SAPTO WIDODO', 'UNOR TEKNIK', date '2025-04-01', '082175463419', 0, 0),
+  (array['199405222020122005'], 'KURNIAWATI', 'UNOR PROGRAM', date '2020-12-01', '08995278752', 6, 0),
+  (array['199406282025212024'], 'RESTY PARAMITHA', 'UNOR UMUM', date '2025-04-01', '081374169313', 0, 1),
+  (array['199407072025042005'], 'ARMIYANTI DIAN KARTIKA SARI', 'UNOR TEKNIK', date '2025-04-01', '08982204368', 0, 0),
+  (array['199408232024211001'], 'RD. MAULANA ISHAK', 'UNOR TEKNIK', date '2024-02-01', '087778248238', 0, 1),
+  (array['199411272025042001'], 'NURUL FITRIA', 'UNOR PROGRAM', date '2025-04-01', '081211684294', 0, 0),
+  (array['199502232025041003'], 'RICKI RAMDANI', 'UNOR TEKNIK', date '2025-04-01', '085772672388', 0, 0),
+  (array['199503092023211011'], 'VALLERY MEDISTA RIZKY', 'UNOR TEKNIK', date '2023-07-01', '081267834583', 0, 2),
+  (array['199504152025212032'], 'SANDRA APRILIANA LATUCONSINA', 'UNOR KEUANGAN', date '2025-04-01', '082279095386', 0, 1),
+  (array['199504282022031004'], 'M. HUSIN FADILLAH', 'UNOR BERITA', date '2022-03-01', '081367002593', 6, 0),
+  (array['199506092020121003'], 'AGIL YURENDI', 'UNOR TEKNIK', date '2020-12-01', '088707096009', 3, 0),
+  (array['199507062025041001'], 'RENDI DWI YULIAN', 'UNOR TEKNIK', date '2025-04-01', '085208008404', 0, 0),
+  (array['199511142020122009'], 'CIKYAH', 'UNOR PROGRAM', date '2020-12-01', '082280577073', 6, 0),
+  (array['199602152025212031'], 'NICEN CAROLINE', 'UNOR UMUM', date '2025-10-01', '08979515505', 0, 12),
+  (array['199602222025041001'], 'ARIFUDIN', 'UNOR UMUM', date '2025-04-01', '082372181947', 0, 0),
+  (array['199607232025042002'], 'RETNO PRIWULANDARI', 'UNOR UMUM', date '2025-04-01', '082179438108', 0, 5),
+  (array['199608092020121004'], 'ABDUR RAHMAN', 'UNOR TEKNIK', date '2020-12-01', '081322112009', 2, 0),
+  (array['199611212025211013'], 'DENI FATRIAWAN', 'UNOR UMUM', date '2025-04-01', '085838692061', 0, 7),
+  (array['199701072025212018'], 'JENUORA SYA''BANIDZA', 'UNOR UMUM', date '2025-04-01', '0895620702723', 0, 2),
+  (array['199702012025211016'], 'M NAUFAL FITRIANSYAH', 'UNOR PROGRAM', date '2025-04-01', '089676751995', 0, 6),
+  (array['199702172025212013'], 'ROSA FEBRIANTI', 'UNOR TEKNIK', date '2025-04-01', '08117172977', 0, 0),
+  (array['199708242025041002'], 'HALIF RADANOL ILHAM', 'UNOR BERITA', date '2025-04-01', '082387129560', 0, 5),
+  (array['199710012025042004'], 'SRI HERTINA', 'UNOR BERITA', date '2025-04-01', '089625147789', 0, 0),
+  (array['199802242022032009'], 'CHRISTINA TITI PURWANDHARI', 'UNOR BERITA', date '2022-03-01', '082374044186', 0, 4),
+  (array['199806262025042003'], 'MAUDI AULIA', 'UNOR TEKNIK', date '2022-03-01', '087813521980', 0, 0),
+  (array['199809172022032007'], 'WENY SEPTIANA', 'UNOR TEKNIK', date '2025-04-01', '082287158055', 0, 5),
+  (array['199809172025041003'], 'GUMANDA TUA SIHOTANG', 'UNOR KONTEN MEDIA BARU', date '2022-03-01', '087766284437', 0, 4),
+  (array['199811032022032010'], 'DEVI ANUGRAH MULIA', 'UNOR UMUM', date '2025-04-01', '082281918773', 3, 0),
+  (array['199811172024212002'], 'BALQIS HIJRAH NURHIDAYAH JANNAH', 'UNOR BERITA', date '2025-04-01', '081362713631', 0, 3),
+  (array['199811282025042003'], 'WINDA ANDEA UTAMI', 'UNOR TEKNIK', date '2025-04-01', '089698544965', 0, 0),
+  (array['199901072025041004'], 'M. HARRYASA TAFANI', 'UNOR UMUM', date '2025-04-01', '082374647496', 0, 0),
+  (array['199902102025042006'], 'HANIFAH KHAIRUNISAH', 'UNOR KONTEN MEDIA BARU', date '2025-04-01', '085378681461', 0, 1),
+  (array['199903132025211009'], 'EEF PRATAMA PUTRA', 'UNOR TEKNIK', date '2025-04-01', '081273188451', 0, 1),
+  (array['199903142025041001'], 'DEWANTARA', 'UNOR TEKNIK', date '2025-04-01', '088269139001', 0, 0),
+  (array['199905042025041002'], 'MUHAMMAD DERAL PUTRA RIZKY', 'UNOR KONTEN MEDIA BARU', date '2025-04-01', '081280053917', 0, 0),
+  (array['199906122025042004'], 'AFIVA SARI', 'UNOR BERITA', date '2025-04-01', '081222570219', 0, 3),
+  (array['199907172025041002'], 'AHMAD LAUTA MARDATILLAH', 'UNOR TEKNIK', date '2025-04-01', '085954063150', 0, 0),
+  (array['199909032022032003'], 'AMIRA SYIFA RITONGA', 'UNOR TEKNIK', date '2022-03-01', '087847482394', 6, 0),
+  (array['199909102024211001'], 'DANDI SAPUTRA', 'UNOR UMUM', date '2024-02-01', '082180606274', 4, 0),
+  (array['199910062025041003'], 'MUHAMMAD BAGOES IRWANDI', 'UNOR TEKNIK', date '2025-04-01', '081395750052', 0, 5),
+  (array['199910182025042004'], 'OKKY ANDRIANI', 'UNOR TEKNIK', date '2025-04-01', '0895639414531', 0, 0),
+  (array['200001032025211010'], 'RIYAN KURNIAWAN', 'UNOR TEKNIK', date '2025-04-01', '08976692325', 0, 4),
+  (array['200001112025042003'], 'MILLENIA SAFITRI', 'UNOR PROGRAM', date '2025-04-01', '0895423450651', 0, 0),
+  (array['200001142025042008'], 'MARIA MILENIA CASENOBE', 'UNOR BERITA', date '2025-04-01', '0895621571137', 0, 0),
+  (array['200001302025042006'], 'NAJLA PUTRI MARDHIAH', 'UNOR PROGRAM', date '2025-04-01', '082176473153', 0, 0),
+  (array['200002152025211004'], 'MUHAMMAD FEBRIANSYAH', 'UNOR TEKNIK', date '2025-04-01', '081274734775', 0, 0),
+  (array['200002282022032001'], 'NADA ZAKIAH', 'UNOR PENGEMBANGAN USAHA', date '2022-03-01', '082282103739', 6, 0),
+  (array['200003132025042004'], 'UMMU AIMAN ZAKIA KIRTI', 'UNOR TEKNIK', date '2025-04-01', '082282626407', 0, 0),
+  (array['200004182025041003'], 'AHMAD NAUFAL FAHREZI', 'UNOR UMUM', date '2025-04-01', '082177553431', 0, 0),
+  (array['200005272022032001'], 'DILA ROSALIA', 'UNOR TEKNIK', date '2022-03-01', '085379563642', 6, 0),
+  (array['200006202025042005'], 'ALVRIZA SULISTYONINGTYAS', 'UNOR KONTEN MEDIA BARU', date '2025-04-01', '082280428936', 0, 0),
+  (array['200008082025042002'], 'LARA HATI', 'UNOR PROGRAM', date '2025-04-01', '082287230990', 0, 0),
+  (array['200011302025041002'], 'MAHGRIBI ANJAS RAMADHON', 'UNOR KEUANGAN', date '2025-04-01', '083164836244', 0, 1),
+  (array['200101012022032001'], 'AVILERINA HAFIZHO', 'UNOR TEKNIK', date '2022-03-01', '081993029276', 0, 1),
+  (array['200103272025042002'], 'BELLA HIDIYAN SAFITRI', 'UNOR UMUM', date '2025-04-01', '082384547243', 0, 5),
+  (array['200104082025041001'], 'M. FAJRI HIDAYAH', 'UNOR TEKNIK', date '2025-04-01', '083171912939', 0, 0),
+  (array['200105252025042005'], 'WIDIA SALSABILA', 'UNOR TEKNIK', date '2025-04-01', '081992643551', 0, 0),
+  (array['200107152025042004'], 'LUTHFIYYAH MUFIDAH', 'UNOR UMUM', date '2025-04-01', '088706987863', 0, 0),
+  (array['200108102025042002'], 'AISYAH KHAIRANI', 'UNOR TEKNIK', date '2025-04-01', '082180603886', 0, 8),
+  (array['200210252025211001'], 'BELBI CANDRA YUDA', 'UNOR TEKNIK', date '2025-10-01', '082177104056', 0, 12),
+  (array['200203122025042001'], 'DEVI SILVIA MAHARANI', 'UNOR TEKNIK', date '2025-04-01', '088286964671', 0, 5),
+  (array['200205142025041002'], 'R. M. FADLI RINALDI', 'UNOR TEKNIK', date '2025-04-01', '085363263501', 0, 5),
+  (array['200211162025042001'], 'INEZ WIANDA YUBI RAHMADHINI', 'UNOR KONTEN MEDIA BARU', date '2025-04-01', '081273260395', 0, 0),
+  (array['200302232025211001'], 'M. AMIN FAUZAN', 'UNOR TEKNIK', date '2025-10-01', '085369065857', 0, 12),
+  (array['200306052025041003'], 'MUHAMMAD ALDO SAPUTRA', 'UNOR TEKNIK', date '2025-04-01', '087741894559', 0, 0),
+  (array['200307012025042002'], 'SHAFIYAH FABIATY', 'UNOR TEKNIK', date '2025-04-01', '081274743715', 0, 0),
+  (array['200307172025042001'], 'ANNISA AZIZIYAH', 'UNOR TEKNIK', date '2025-04-01', '088215086506', 0, 0),
+  (array['200308132025042002'], 'SIWI ASRI HANIFAH', 'UNOR TEKNIK', date '2025-04-01', '085369652583', 0, 0),
+  (array['200312192025042001'], 'AQILA SHIFA BILBINA HUTAGALUNG', 'UNOR TEKNIK', date '2025-04-01', '087897806733', 0, 0),
+  (array['200411212025041001'], 'AL ZIKRI', 'UNOR TEKNIK', date '2025-04-01', '082157761092', 0, 3),
+  (array['200503042025041001'], 'ARYA MUSTAKIM IMAM', 'UNOR TEKNIK', date '2025-04-01', '085758574742', 0, 0),
+  (array['200504112025041001'], 'MUHAMMAD DONI APRINALDI', 'UNOR TEKNIK', date '2025-04-01', '089518797171', 0, 0),
+  (array['200510232025042001'], 'NADIA WAHYU RAMADHANI', 'UNOR TEKNIK', date '2025-04-01', '0811141688', 0, 0),
+  (array['KTR001'], 'ADI GUNAWAN', 'UNOR BERITA', null::date, '082110046198', 0, 7),
+  (array['KTR002'], 'M. RIFQI', 'UNOR TEKNIK', null::date, '082186014593', 0, 0);
+
+create temp table imp_match as
+select distinct on (p.id) i.nama as nama_excel, i.unit, i.tmt, i.no_hp, i.bawaan, i.terpakai, p.id as employee_id
+from imp_pegawai i join pegawai p on p.nip = any(i.nips)
+order by p.id;
+
+-- 1. TMT (hanya bila belum terisi). Tanggal sudah dikoreksi dari format Excel yang tertukar hari/bulan.
+update pegawai p set tmt = m.tmt
+from imp_match m where p.id = m.employee_id and p.tmt is null and m.tmt is not null;
+
+-- 2. Nomor HP (hanya bila belum terisi)
+update pegawai p set no_hp = m.no_hp
+from imp_match m where p.id = m.employee_id and (p.no_hp is null or btrim(p.no_hp) = '') and m.no_hp is not null;
+
+-- 3. Pisahkan "UNOR PROGRAM DAN BERITA" menjadi UNOR PROGRAM / UNOR BERITA sesuai lembar unor di Excel
+update pegawai p set unit_kerja = m.unit, tim_cuti = m.unit
+from imp_match m
+where p.id = m.employee_id and m.unit in ('UNOR PROGRAM', 'UNOR BERITA')
+  and (p.unit_kerja = 'UNOR PROGRAM DAN BERITA' or p.tim_cuti = 'UNOR PROGRAM DAN BERITA');
+
+-- 4. Hak Katim lama untuk tim gabungan dinonaktifkan (tetapkan ulang per tim di menu Hak Akses Pejabat Cuti)
+update katim_access set status = 'TIDAK_AKTIF', revoked_at = now(), revoked_by = 'Sistem (impor 008)'
+where tim = 'UNOR PROGRAM DAN BERITA' and status = 'AKTIF';
+
+-- 5. Saldo cuti 2026 (bawaan dari 2025, terpakai = 12 - sisa 2026 per Excel). Data Excel hanya sampai Agustus 2026.
+with ins as (
+  insert into saldo_cuti_awal (id, employee_id, tahun, bawaan, terpakai, tambahan, catatan, updated_by, updated_at)
+  select 'SALDO_' || m.employee_id || '_2026', m.employee_id, 2026, m.bawaan, m.terpakai, 0,
+         'Impor Excel (data s.d. Agustus 2026)', 'Impor SQL 008', now()
+  from imp_match m
+  on conflict (employee_id, tahun) do nothing
+  returning employee_id, bawaan, terpakai, tambahan
+)
+insert into saldo_cuti_log (id, employee_id, employee_nama, employee_nip, tahun, bawaan_lama, bawaan_baru,
+                            terpakai_lama, terpakai_baru, tambahan_lama, tambahan_baru, catatan, alasan, sumber, oleh)
+select 'SL_IMPOR_' || i.employee_id, i.employee_id, p.nama, p.nip, 2026, null, i.bawaan, null, i.terpakai, null, i.tambahan,
+       null, 'Impor awal dari Excel DATA PEGAWAI (data s.d. Agustus 2026)', 'IMPORT', 'Impor SQL 008'
+from ins i join pegawai p on p.id = i.employee_id
+on conflict (id) do nothing;
+
+-- Laporan hasil (periksa baris-barisnya)
+select * from (
+  select 1 as urut, 'RINGKASAN' as kategori,
+         'Cocok di database: ' || (select count(*) from imp_match) || ' dari ' || (select count(*) from imp_pegawai) || ' baris Excel' as info
+  union all
+  select 2, 'TIDAK DITEMUKAN DI DATABASE (dilewati)', i.nama || ' [' || array_to_string(i.nips, ', ') || ']'
+    from imp_pegawai i where not exists (select 1 from imp_match m where m.nama_excel = i.nama)
+  union all
+  select 3, 'ADA DI DATABASE, TIDAK ADA DI EXCEL (tidak diubah)', p.nama || ' [' || p.nip || ']'
+    from pegawai p where not exists (select 1 from imp_match m where m.employee_id = p.id)
+  union all
+  select 4, 'MASIH UNOR GABUNGAN PROGRAM DAN BERITA', p.nama || ' [' || p.nip || ']'
+    from pegawai p where p.unit_kerja = 'UNOR PROGRAM DAN BERITA' or p.tim_cuti = 'UNOR PROGRAM DAN BERITA'
+  union all
+  select 5, 'JUMLAH SALDO 2026 TERSIMPAN', (select count(*) from saldo_cuti_awal where tahun = 2026)::text
+) r order by urut, info;

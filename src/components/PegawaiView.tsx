@@ -10,7 +10,8 @@ import {
   KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege 
 } from '../types';
 import { UNIT_KERJA_LIST } from '../data/initialData';
-import { generateDefaultPassword, Storage } from '../lib/storage';
+import { deriveTmtFromNip, formatTmt } from '../lib/tmt';
+import { Storage } from '../lib/storage';
 import { Pagination } from './Pagination';
 
 interface PegawaiViewProps {
@@ -71,6 +72,9 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
     golPangkat: 'III a / Penata Muda',
     statusPegawai: 'PNS',
     unitKerja: UNIT_KERJA_LIST[0],
+    timCuti: '',
+    tmt: '',
+    noHp: '',
     email: '',
     aktif: true
   });
@@ -193,7 +197,10 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
       golPangkat: 'III a / Penata Muda',
       statusPegawai: 'PNS',
       unitKerja: UNIT_KERJA_LIST[0],
-        email: '',
+      timCuti: '',
+      tmt: '',
+      noHp: '',
+      email: '',
       aktif: true
     });
     setIsModalOpen(true);
@@ -209,6 +216,9 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
       golPangkat: p.golPangkat || 'III a / Penata Muda',
       statusPegawai: p.statusPegawai || 'PNS',
       unitKerja: p.unitKerja,
+      timCuti: p.timCuti || '',
+      tmt: p.tmt || '',
+      noHp: p.noHp || '',
       email: p.email,
       aktif: p.aktif
     });
@@ -238,6 +248,10 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
       golPangkat: formData.golPangkat,
       statusPegawai: formData.statusPegawai,
       unitKerja: formData.unitKerja,
+      // '' hanya dikirim saat admin mengosongkan isian lama; undefined = jangan sentuh kolom
+      timCuti: formData.timCuti.trim() || (editingPegawai?.timCuti ? '' : undefined),
+      tmt: formData.tmt || (editingPegawai?.tmt ? '' : undefined),
+      noHp: formData.noHp.trim() || (editingPegawai?.noHp ? '' : undefined),
       email: formData.email,
       aktif: formData.aktif,
       createdAt: editingPegawai ? editingPegawai.createdAt : new Date().toISOString()
@@ -259,17 +273,21 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
   };
 
   const handleResetPasswordClick = async (p: Pegawai) => {
-    const defaultPass = generateDefaultPassword(p.tanggalLahir, p.nip);
+    if (!window.confirm(`Reset password akun ${p.nama}?\n\nSistem akan membuat password sementara acak. Pegawai wajib menggantinya saat login berikutnya.`)) return;
     const res = await Storage.resetUserPasswordByAdmin(p.id, currentPegawai?.nama || 'Admin');
     onResetPassword(p.id);
-    if (onShowSuccess) {
-      onShowSuccess({
-        title: 'Reset Password Berhasil',
-        message: `Password akun ${p.nama} berhasil direset oleh Admin ke password default: "${res.temporaryPassword || defaultPass}". Pegawai dapat langsung menggunakannya untuk login.`,
-        badge: 'MANAJEMEN PASSWORD',
-        type: 'success'
-      });
+    if (!res.success) {
+      onShowSuccess?.({ title: 'Reset Password Gagal', message: res.message, badge: 'MANAJEMEN PASSWORD', type: 'info' });
+      return;
     }
+    // Ditampilkan SEKALI dan tidak disimpan di mana pun (termasuk audit log). Kotak ini bisa disalin.
+    window.prompt(`Password sementara untuk ${p.nama}.\nSalin dan berikan langsung kepada pegawai (tidak akan ditampilkan lagi):`, res.temporaryPassword);
+    onShowSuccess?.({
+      title: 'Reset Password Berhasil',
+      message: `Password ${p.nama} sudah di-reset. Pegawai wajib membuat password baru saat login.`,
+      badge: 'MANAJEMEN PASSWORD',
+      type: 'success'
+    });
   };
 
   const handleDeleteClick = (p: Pegawai) => {
@@ -1099,7 +1117,7 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
                     onChange={(e) => setFormData({ ...formData, tanggalLahir: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium focus:border-blue-600 focus:bg-white focus:outline-none"
                   />
-                  <p className="text-[10px] text-slate-500 mt-1">Password default: format DDMMYYYY</p>
+                  <p className="text-[10px] text-slate-500 mt-1">Password awal akun baru: tanggal lahir (DDMMYYYY), wajib diganti saat login pertama.</p>
                 </div>
 
                 <div>
@@ -1163,6 +1181,64 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
                     <option key={u} value={u}>{u}</option>
                   ))}
                 </select>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Tim (untuk persetujuan cuti)
+                  <span className="text-slate-400 font-normal"> (opsional)</span>
+                </label>
+                <input
+                  type="text"
+                  list="tim-cuti-suggestions"
+                  placeholder={`Kosongkan = sama dengan Unit Kerja (${formData.unitKerja})`}
+                  value={formData.timCuti}
+                  onChange={(e) => setFormData({ ...formData, timCuti: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium focus:border-blue-600 focus:bg-white focus:outline-none"
+                />
+                <datalist id="tim-cuti-suggestions">
+                  {Array.from(new Set(pegawaiList.map(p => (p.timCuti && p.timCuti.trim()) || p.unitKerja))).sort().map(t => (
+                    <option key={t} value={t} />
+                  ))}
+                </datalist>
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Menentukan Katim mana yang menyetujui cuti pegawai ini. Isi hanya bila satu unit kerja punya lebih dari satu tim (misal Program dan Berita).
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  TMT / Tanggal Mulai Tugas
+                  <span className="text-slate-400 font-normal"> (opsional)</span>
+                </label>
+                <input
+                  type="date"
+                  value={formData.tmt}
+                  onChange={(e) => setFormData({ ...formData, tmt: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium focus:border-blue-600 focus:bg-white focus:outline-none"
+                />
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Dari NIP: <span className="font-bold text-slate-600">{formatTmt(deriveTmtFromNip(formData.nip, formData.statusPegawai))}</span>.
+                  {' '}Isi tanggal lengkap bila bulan belum diketahui (PPPK) atau NIP tidak memuat TMT (kontrak). Dipakai untuk syarat masa kerja cuti.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  No. HP
+                  <span className="text-slate-400 font-normal"> (opsional)</span>
+                </label>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="08xxxxxxxxxx"
+                  value={formData.noHp}
+                  onChange={(e) => setFormData({ ...formData, noHp: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium focus:border-blue-600 focus:bg-white focus:outline-none"
+                />
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Biasanya terisi otomatis saat pegawai mengajukan cuti. Hanya terlihat di form ini.
+                </p>
               </div>
 
               <div className="flex items-center space-x-2 pt-2">

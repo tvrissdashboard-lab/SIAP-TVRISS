@@ -7,4 +7,39 @@ if (!supabaseUrl || !supabaseAnonKey) {
   console.warn('Variabel Supabase URL atau Anon Key belum terpasang di .env');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+/**
+ * Tempat menyimpan sesi login Supabase.
+ * "Ingat saya" dicentang  -> localStorage (tetap login walau browser ditutup)
+ * "Ingat saya" tidak      -> sessionStorage (hilang saat tab/browser ditutup)
+ */
+const INGAT_KEY = 'siap_ingat_saya';
+
+export function setIngatSaya(ingat: boolean) {
+  try { localStorage.setItem(INGAT_KEY, ingat ? '1' : '0'); } catch { /* abaikan */ }
+}
+
+const penyimpanSesi = {
+  getItem(key: string) {
+    try { return localStorage.getItem(key) ?? sessionStorage.getItem(key); } catch { return null; }
+  },
+  setItem(key: string, value: string) {
+    try {
+      const ingat = localStorage.getItem(INGAT_KEY) !== '0';
+      if (ingat) { localStorage.setItem(key, value); sessionStorage.removeItem(key); }
+      else { sessionStorage.setItem(key, value); localStorage.removeItem(key); }
+    } catch { /* abaikan */ }
+  },
+  removeItem(key: string) {
+    try { localStorage.removeItem(key); sessionStorage.removeItem(key); } catch { /* abaikan */ }
+  }
+};
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+    storageKey: 'siap-tvriss-auth',
+    storage: penyimpanSesi
+  }
+});

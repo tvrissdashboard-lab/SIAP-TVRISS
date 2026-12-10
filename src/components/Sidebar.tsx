@@ -1,15 +1,16 @@
 import React from 'react';
-import { LayoutDashboard, Users, FileText, CheckSquare, History, Settings as SettingsIcon, Award, FileCheck, ShieldCheck, Crown, Key, Sparkles, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, Users, FileText, CheckSquare, History, Settings as SettingsIcon, Award, FileCheck, ShieldCheck, Crown, Key, Sparkles, BarChart3, UserCog, CalendarPlus, ClipboardCheck, Wallet, FileCheck2, CalendarDays } from 'lucide-react';
 import { Role, UserAccount, Pegawai, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege } from '../types';
 
-export type ActiveTab = 'dashboard' | 'dashboard_tvriss' | 'pegawai' | 'pengajuan' | 'approval' | 'sertifikat_pelatihan' | 'sertifikat_pegawai' | 'audit_log' | 'settings' | 'hak_akses_kepsta' | 'manajemen_password';
+export type ActiveTab = 'dashboard' | 'dashboard_tvriss' | 'pegawai' | 'pengajuan' | 'approval' | 'sertifikat_pelatihan' | 'sertifikat_pegawai' | 'audit_log' | 'settings' | 'hak_akses_kepsta' | 'hak_akses_cuti' | 'pengajuan_cuti' | 'persetujuan_cuti' | 'saldo_cuti' | 'proses_cuti' | 'kalender_cuti' | 'manajemen_password';
 
-type MenuGroup = 'MENU_UTAMA' | 'MONITORING' | 'PELATIHAN' | 'ADMINISTRASI';
+type MenuGroup = 'MENU_UTAMA' | 'MONITORING' | 'PELATIHAN' | 'CUTI' | 'ADMINISTRASI';
 
 const GROUP_LABELS: Record<MenuGroup, string> = {
   MENU_UTAMA: 'Menu Utama',
   MONITORING: 'Monitoring & Informasi',
   PELATIHAN: 'Pelatihan Pegawai',
+  CUTI: 'Cuti Pegawai',
   ADMINISTRASI: 'Administrasi',
 };
 
@@ -23,6 +24,11 @@ interface SidebarProps {
   pendingVerificationsCount: number;
   pendingApprovalsCount: number;
   pendingCertificatesCount?: number;
+  adaHakKatim?: boolean;
+  pendingKatimCount?: number;
+  pendingProsesCutiCount?: number;
+  /** false = fitur cuti belum dirilis untuk pengguna ini (menu cuti disembunyikan). */
+  cutiTerbuka?: boolean;
   onNewSubmissionClick?: () => void;
 }
 
@@ -35,7 +41,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeKepstaRecord,
   pendingVerificationsCount,
   pendingApprovalsCount,
-  pendingCertificatesCount = 0
+  pendingCertificatesCount = 0,
+  adaHakKatim = false,
+  pendingKatimCount = 0,
+  pendingProsesCutiCount = 0,
+  cutiTerbuka = true
 }) => {
   const isKepsta = checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai) || role === 'KEPALA_STASIUN';
   const isAdmin = (currentUser?.role === 'ADMIN_SDM' || currentUser?.role === 'SUPER_ADMIN' || role === 'ADMIN_SDM' || role === 'SUPER_ADMIN') && !isKepsta;
@@ -103,6 +113,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
       group: 'PELATIHAN',
     },
     {
+      id: 'pengajuan_cuti',
+      label: 'Pengajuan Cuti',
+      icon: CalendarPlus,
+      badge: null,
+      isNew: true,
+      show: isPegawai && !isKepsta && cutiTerbuka,
+      group: 'CUTI',
+    },
+    {
+      id: 'persetujuan_cuti',
+      label: 'Persetujuan Cuti Tim',
+      icon: ClipboardCheck,
+      badge: pendingKatimCount > 0 ? pendingKatimCount : null,
+      badgeColor: 'bg-amber-500 text-slate-950 font-bold',
+      show: adaHakKatim && !isKepsta && !isAdmin && cutiTerbuka,
+      group: 'CUTI',
+    },
+    {
+      id: 'proses_cuti',
+      label: 'Proses Cuti Pegawai',
+      icon: FileCheck2,
+      badge: pendingProsesCutiCount > 0 ? pendingProsesCutiCount : null,
+      badgeColor: 'bg-blue-600 text-white font-bold',
+      isNew: true,
+      show: isAdmin,
+      group: 'CUTI',
+    },
+    {
+      id: 'kalender_cuti',
+      label: 'Kalender Cuti',
+      icon: CalendarDays,
+      badge: null,
+      show: cutiTerbuka,
+      group: 'CUTI',
+    },
+    {
+      id: 'saldo_cuti',
+      label: 'Saldo & Kalender Cuti',
+      icon: Wallet,
+      badge: null,
+      show: isAdmin,
+      group: 'CUTI',
+    },
+    {
       id: 'pegawai',
       label: isKepsta ? 'Monitoring Data Pegawai' : 'Data Pegawai TVRI',
       icon: Users,
@@ -127,6 +181,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       group: 'ADMINISTRASI',
     },
     {
+      id: 'hak_akses_cuti',
+      label: 'Hak Akses Pejabat Cuti',
+      icon: UserCog,
+      badge: null,
+      show: isAdmin,
+      group: 'ADMINISTRASI',
+    },
+    {
       id: 'audit_log',
       label: 'Audit Log & Keamanan System',
       icon: History,
@@ -144,7 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   ];
 
-  const groupOrder: MenuGroup[] = ['MENU_UTAMA', 'MONITORING', 'PELATIHAN', 'ADMINISTRASI'];
+  const groupOrder: MenuGroup[] = ['MENU_UTAMA', 'MONITORING', 'PELATIHAN', 'CUTI', 'ADMINISTRASI'];
 
   return (
     <aside className="w-full md:w-64 bg-white border-r border-slate-200/80 shrink-0 flex flex-col justify-between py-5 shadow-sm">

@@ -1,23 +1,31 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
 
-export default defineConfig(() => {
-  return {
-    base: '/SIAP-TVRISS/',
-    plugins: [react(), tailwindcss()],
-    resolve: {
-      alias: {
-        '@': path.resolve(__dirname, '.'),
+export default defineConfig({
+  base: '/SIAP-TVRISS/',
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, '.'),
+    },
+  },
+  build: {
+    // Satu-satunya potongan besar adalah pembuat PDF surat cuti (pdf-lib + fontkit),
+    // yang hanya diunduh saat Admin membuat PDF — bukan saat aplikasi dibuka.
+    chunkSizeWarningLimit: 1400,
+    // Pustaka besar dipisah ke berkas tersendiri supaya bisa disimpan (cache)
+    // browser dan tidak ikut diunduh ulang setiap kali aplikasi diperbarui.
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom'],
+          supabase: ['@supabase/supabase-js'],
+          ikon: ['lucide-react'],
+          animasi: ['motion'],
+        },
       },
     },
-    server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
-    },
-  };
+  },
 });

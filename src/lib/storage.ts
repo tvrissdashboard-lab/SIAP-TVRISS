@@ -8,73 +8,34 @@ import {
   SertifikatPelatihan,
   CertificateStatus,
   KepalaStasiunAccessRecord,
-  SubmissionStatus
+  SubmissionStatus,
+  KatimAccessRecord,
+  KasubagAccessRecord,
+  JenisPejabat,
+  PengajuanCuti,
+  CutiRiwayat,
+  LiburNasional,
+  SaldoCutiAwal,
+  SaldoCutiLog,
+  StatusCuti
 } from '../types';
 
 // ============================================================================
 // HELPER FUNCTIONS (HASHING, PASSWORD, BIRTH DATE PARSER)
 // ============================================================================
 
-// Pure Standard SHA-256 Hashing Algorithm
-export function sha256(ascii: string): string {
-  function rightRotate(value: number, amount: number) {
-    return (value >>> amount) | (value << (32 - amount));
-  }
-  const lengthProperty = 'length';
-  let i, j;
-  let result = '';
-  const words: number[] = [];
-  const asciiLength = ascii[lengthProperty] * 8;
-  let hash = [
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
-  ];
-  const k = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-  ];
-  for (i = 0; i < ascii[lengthProperty]; i++) {
-    j = ascii.charCodeAt(i);
-    words[i >> 2] |= j << ((3 - (i % 4)) * 8);
-  }
-  words[ascii[lengthProperty] >> 2] |= 0x80 << ((3 - (ascii[lengthProperty] % 4)) * 8);
-  words[(((ascii[lengthProperty] + 8) >> 6) << 4) + 15] = asciiLength;
-  for (i = 0; i < words[lengthProperty]; i += 16) {
-    const w = words.slice(i, i + 16);
-    const oldHash = hash.slice(0);
-    for (j = 0; j < 64; j++) {
-      const w15 = w[j - 15], w2 = w[j - 2];
-      const s0 = rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3);
-      const s1 = rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10);
-      w[j] = (j < 16) ? w[j] : (w[j - 16] + s0 + w[j - 7] + s1) | 0;
-      const a = hash[0], e = hash[4];
-      const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
-        ((e & hash[5]) ^ (~e & hash[6])) + k[j] + (w[j] | 0);
-      const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
-        ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-      hash = [(temp1 + temp2) | 0, hash[0], hash[1], hash[2], (hash[3] + temp1) | 0, hash[4], hash[5], hash[6]];
-    }
-    for (j = 0; j < 8; j++) {
-      hash[j] = (hash[j] + oldHash[j]) | 0;
-    }
-  }
-  for (j = 0; j < 8; j++) {
-    for (i = 3; i >= 0; i--) {
-      const b = (hash[j] >> (i * 8)) & 255;
-      result += (b < 16 ? '0' : '') + b.toString(16);
-    }
-  }
-  return result;
-}
+// CATATAN KEAMANAN: hashing password tidak lagi dilakukan di browser.
+// Pengecekan & penyimpanan password ada di server (fungsi SQL siap_login,
+// siap_ganti_password_saya, siap_admin_atur_password — migrasi 010) dengan bcrypt.
 
-export function hashPassword(text: string): string {
-  return sha256(text);
+/** Password sementara acak untuk reset oleh Admin (tanpa huruf/angka yang mirip: 0/O, 1/l/I). */
+export function buatPasswordSementara(panjang = 10): string {
+  const huruf = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  const acak = new Uint32Array(panjang);
+  crypto.getRandomValues(acak);
+  let hasil = '';
+  for (let i = 0; i < panjang; i++) hasil += huruf[acak[i] % huruf.length];
+  return hasil;
 }
 
 export interface BirthDateInfo {
@@ -237,6 +198,68 @@ export function playNotificationSound() {
 // SUPABASE REALTIME STORAGE API
 // ============================================================================
 
+export function namaBrowser(): string {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  if (ua.includes('Firefox')) return 'Mozilla Firefox';
+  if (ua.includes('Edg')) return 'Microsoft Edge';
+  if (ua.includes('Chrome')) return 'Google Chrome';
+  if (ua.includes('Safari')) return 'Apple Safari';
+  return 'Browser lain';
+}
+
+const BUCKET_PRIVAT = ['sertifikat-pelatihan', 'lampiran-pengajuan'];
+
+/** Pecah alamat berkas Supabase menjadi {bucket, path}. null = bukan berkas bucket privat aplikasi. */
+export function uraiAlamatBerkas(url?: string | null): { bucket: string; path: string } | null {
+  if (!url) return null;
+  const m = url.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/([^?]+)/);
+  if (!m || !BUCKET_PRIVAT.includes(m[1])) return null;
+  return { bucket: m[1], path: decodeURIComponent(m[2]) };
+}
+
+/** Ubah alamat berkas tersimpan menjadi link sementara (berlaku 10 menit) yang bisa dibuka. */
+export async function urlBerkas(url?: string | null): Promise<string | null> {
+  if (!url) return null;
+  const urai = uraiAlamatBerkas(url);
+  if (!urai) return url; // blob:, data:, atau alamat lain — pakai apa adanya
+  const { data, error } = await supabase.storage.from(urai.bucket).createSignedUrl(urai.path, 600);
+  if (error || !data?.signedUrl) {
+    console.error('[SUPABASE ERROR] Gagal membuat link berkas:', error);
+    return null;
+  }
+  return data.signedUrl;
+}
+
+/** Unduh isi berkas (untuk digabung ke PDF). */
+export async function unduhBerkas(url?: string | null): Promise<Blob | null> {
+  if (!url) return null;
+  const urai = uraiAlamatBerkas(url);
+  if (urai) {
+    const { data, error } = await supabase.storage.from(urai.bucket).download(urai.path);
+    if (error) { console.error('[SUPABASE ERROR] Gagal mengunduh berkas:', error); return null; }
+    return data;
+  }
+  try {
+    const res = await fetch(url);
+    return res.ok ? await res.blob() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Buka berkas di tab baru (tab dibuka dulu agar tidak diblokir browser). */
+export async function bukaBerkas(url?: string | null): Promise<void> {
+  if (!url) return;
+  const tab = window.open('', '_blank');
+  const link = await urlBerkas(url);
+  if (!link) {
+    tab?.close();
+    window.alert('Berkas tidak bisa dibuka. Anda mungkin tidak punya akses, atau berkas sudah dihapus.');
+    return;
+  }
+  if (tab) tab.location.href = link; else window.open(link, '_blank');
+}
+
 export const Storage = {
   // Sync Initialization
   async init() {
@@ -244,68 +267,35 @@ export const Storage = {
   },
 
   // --------------------------------------------------------------------------
-  // 0. FILE UPLOAD (Supabase Storage Bucket)
+  // 0. FILE UPLOAD (Supabase Storage Bucket — PRIVAT sejak migrasi 010)
   // --------------------------------------------------------------------------
-  async uploadCertificateFile(file: File, employeeId: string): Promise<{ url: string | null; error: string | null }> {
+  // Alamat yang disimpan di database tetap berformat ".../object/public/<bucket>/<path>"
+  // (sama dengan data lama). Untuk membuka berkas, alamat itu diubah menjadi
+  // link sementara bertanda tangan lewat urlBerkas() / unduhBerkas().
+  async _unggah(bucket: string, file: File, employeeId: string): Promise<{ url: string | null; error: string | null }> {
     const fileExt = file.name.split('.').pop()?.toLowerCase() || 'pdf';
     const safeFileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
     const filePath = `${employeeId}/${safeFileName}`;
 
-    const { error: uploadError } = await supabase
-      .storage
-      .from('sertifikat-pelatihan')
-      .upload(filePath, file, {
-        cacheControl: '3600',
-        upsert: false,
-        contentType: file.type || undefined
-      });
-
+    const { error: uploadError } = await supabase.storage.from(bucket).upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: file.type || undefined
+    });
     if (uploadError) {
-      console.error('[SUPABASE ERROR] Error uploading certificate file:', uploadError);
+      console.error(`[SUPABASE ERROR] Gagal mengunggah ke ${bucket}:`, uploadError);
       return { url: null, error: uploadError.message || 'Gagal mengunggah file ke server.' };
     }
+    const { data } = supabase.storage.from(bucket).getPublicUrl(filePath);
+    return { url: data?.publicUrl || null, error: data?.publicUrl ? null : 'File terunggah tetapi alamatnya tidak ditemukan.' };
+  },
 
-    const { data: publicUrlData } = supabase
-      .storage
-      .from('sertifikat-pelatihan')
-      .getPublicUrl(filePath);
-
-    if (!publicUrlData?.publicUrl) {
-      return { url: null, error: 'File terunggah tetapi URL publik tidak ditemukan.' };
-    }
-
-    return { url: publicUrlData.publicUrl, error: null };
+  async uploadCertificateFile(file: File, employeeId: string): Promise<{ url: string | null; error: string | null }> {
+    return Storage._unggah('sertifikat-pelatihan', file, employeeId);
   },
 
   async uploadLampiranFile(file: File, employeeId: string): Promise<{ url: string | null; error: string | null }> {
-    const fileExt = file.name.split('.').pop()?.toLowerCase() || 'pdf';
-    const safeFileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
-    const filePath = `${employeeId}/${safeFileName}`;
-
-    const { error: uploadError } = await supabase
-      .storage
-      .from('lampiran-pengajuan')
-      .upload(filePath, file, {
-        cacheControl: '3600',
-        upsert: false,
-        contentType: file.type || undefined
-      });
-
-    if (uploadError) {
-      console.error('[SUPABASE ERROR] Error uploading lampiran file:', uploadError);
-      return { url: null, error: uploadError.message || 'Gagal mengunggah lampiran ke server.' };
-    }
-
-    const { data: publicUrlData } = supabase
-      .storage
-      .from('lampiran-pengajuan')
-      .getPublicUrl(filePath);
-
-    if (!publicUrlData?.publicUrl) {
-      return { url: null, error: 'Lampiran terunggah tetapi URL publik tidak ditemukan.' };
-    }
-
-    return { url: publicUrlData.publicUrl, error: null };
+    return Storage._unggah('lampiran-pengajuan', file, employeeId);
   },
 
   // --------------------------------------------------------------------------
@@ -332,6 +322,9 @@ export const Storage = {
       golPangkat: row.gol_pangkat,
       statusPegawai: row.status_pegawai,
       unitKerja: row.unit_kerja,
+      timCuti: row.tim_cuti || undefined,
+      tmt: row.tmt || undefined,
+      noHp: row.no_hp || undefined,
       email: row.email,
       aktif: row.aktif ?? true,
       createdAt: row.created_at,
@@ -341,7 +334,7 @@ export const Storage = {
   },
 
   async savePegawai(pegawai: Pegawai): Promise<Pegawai | null> {
-    const dbPayload = {
+    const dbPayload: Record<string, unknown> = {
       id: pegawai.id,
       nip: pegawai.nip,
       nama: pegawai.nama,
@@ -354,6 +347,12 @@ export const Storage = {
       aktif: pegawai.aktif,
       updated_at: new Date().toISOString()
     };
+    // Kolom fitur cuti (migration 004) hanya dikirim bila ada isinya:
+    // undefined = jangan sentuh, '' = kosongkan. Supaya simpan pegawai tetap jalan
+    // walau migration belum dijalankan.
+    if (pegawai.tmt !== undefined) dbPayload.tmt = pegawai.tmt || null;
+    if (pegawai.noHp !== undefined) dbPayload.no_hp = pegawai.noHp || null;
+    if (pegawai.timCuti !== undefined) dbPayload.tim_cuti = pegawai.timCuti || null;
 
     const { error } = await supabase.from('pegawai').upsert([dbPayload]);
 
@@ -362,19 +361,18 @@ export const Storage = {
       return null;
     }
 
-    // Auto-sync UserAccount for this pegawai
-    const defaultPass = generateDefaultPassword(pegawai.tanggalLahir, pegawai.nip);
-    const userPayload = {
-      id: `USR_${pegawai.id}`,
-      employee_id: pegawai.id,
-      username: pegawai.nip,
-      password_hash: sha256(defaultPass),
-      role: 'PEGAWAI',
-      is_first_login: true,
-      is_active: pegawai.aktif !== false
-    };
-
-    await supabase.from('users_account').upsert([userPayload], { onConflict: 'username' });
+    // Buat akun login bila belum ada. Akun yang SUDAH ADA tidak disentuh
+    // password maupun perannya (dulu: setiap simpan data pegawai, password ikut
+    // ter-reset ke tanggal lahir dan peran kembali ke PEGAWAI — bug).
+    const { data: sinkron, error: sinkronError } = await supabase.rpc('siap_admin_sinkron_akun_pegawai', {
+      p_employee_id: pegawai.id,
+      p_nip: pegawai.nip,
+      p_aktif: pegawai.aktif !== false,
+      p_password_awal: generateDefaultPassword(pegawai.tanggalLahir, pegawai.nip)
+    });
+    if (sinkronError || (sinkron && sinkron.ok === false)) {
+      console.error('[SUPABASE ERROR] Gagal menyinkronkan akun login pegawai:', sinkronError || sinkron);
+    }
     return pegawai;
   },
 
@@ -394,183 +392,122 @@ export const Storage = {
   },
 
   // --------------------------------------------------------------------------
-  // 2. USERS ACCOUNT & AUTH
+  // 2. USERS ACCOUNT & AUTH (Supabase Auth — migrasi 010)
   // --------------------------------------------------------------------------
-  async getUsers(): Promise<UserAccount[]> {
-    const { data, error } = await supabase.from('users_account').select('*');
+  // Kolom yang boleh dibaca aplikasi. password_hash sengaja TIDAK ada (server menolak).
+  _userCols: 'id,employee_id,username,role,is_first_login,must_change_password,is_active,last_login,created_at',
 
-    if (error) {
-      console.error('[SUPABASE ERROR] Error fetching users:', error);
-      return [];
-    }
-
-    return (data || []).map((row: any) => ({
+  _mapUser(row: any): UserAccount {
+    return {
       id: row.id,
       employeeId: row.employee_id || '',
       username: row.username,
-      passwordHash: row.password_hash,
       role: row.role,
       isFirstLogin: row.is_first_login ?? false,
       mustChangePassword: row.must_change_password ?? false,
       isActive: row.is_active ?? true,
       lastLogin: row.last_login,
       createdAt: row.created_at
-    }));
+    };
   },
 
-  async saveUser(user: UserAccount): Promise<boolean> {
-    const payload = {
-      id: user.id,
-      employee_id: user.employeeId || null,
-      username: user.username,
-      password_hash: user.passwordHash,
-      role: user.role,
-      is_first_login: user.isFirstLogin,
-      must_change_password: user.mustChangePassword,
-      is_active: user.isActive,
-      last_login: user.lastLogin
-    };
-
-    const { error } = await supabase.from('users_account').upsert([payload]);
+  /** Admin/Kepsta: semua akun. Pegawai: hanya akunnya sendiri (diatur server). */
+  async getUsers(): Promise<UserAccount[]> {
+    const { data, error } = await supabase.from('users_account').select((Storage as any)._userCols);
     if (error) {
-      console.error('[SUPABASE ERROR] Error saving user:', error);
-      return false;
+      console.error('[SUPABASE ERROR] Error fetching users:', error);
+      return [];
     }
-    return true;
+    return (data || []).map((row: any) => (Storage as any)._mapUser(row));
+  },
+
+  /**
+   * Login 2 langkah:
+   *  1. siap_login (server) — cek password, kunci 15 menit setelah 5x salah,
+   *     pindahkan akun lama ke Supabase Auth.
+   *  2. signInWithPassword — Supabase memberi token sesi resmi.
+   */
+  async masuk(username: string, password: string): Promise<{ ok: boolean; pesan?: string; terkunci?: boolean; sisaDetik?: number }> {
+    const { data, error } = await supabase.rpc('siap_login', { p_username: username, p_password: password });
+    if (error) {
+      console.error('[LOGIN] siap_login error:', error);
+      return { ok: false, pesan: 'Server login belum siap. Pastikan migrasi 010 sudah dijalankan, lalu coba lagi.' };
+    }
+    if (!data?.ok) {
+      return { ok: false, pesan: data?.pesan || 'Login gagal.', terkunci: !!data?.terkunci, sisaDetik: data?.sisa_detik };
+    }
+    const { error: authError } = await supabase.auth.signInWithPassword({ email: data.email, password });
+    if (authError) {
+      console.error('[LOGIN] signInWithPassword error:', authError);
+      return { ok: false, pesan: 'Password benar, tetapi sesi login gagal dibuat. Coba lagi beberapa saat lagi.' };
+    }
+    return { ok: true };
+  },
+
+  async keluar(): Promise<void> {
+    await supabase.auth.signOut().catch(() => {});
+  },
+
+  /** Akun milik sesi Supabase yang sedang aktif (null = belum login / akun nonaktif). */
+  async akunSaya(): Promise<UserAccount | null> {
+    const { data: sesi } = await supabase.auth.getSession();
+    const uid = sesi?.session?.user?.id;
+    if (!uid) return null;
+    const { data, error } = await supabase
+      .from('users_account')
+      .select((Storage as any)._userCols)
+      .eq('auth_user_id', uid)
+      .maybeSingle();
+    if (error || !data) return null;
+    const akun = (Storage as any)._mapUser(data) as UserAccount;
+    return akun.isActive ? akun : null;
   },
 
   async changeUserPassword(
-    userId: string,
+    _userId: string,
     oldPass: string,
     newPass: string,
-    isMandatory: boolean = false
+    _isMandatory: boolean = false
   ): Promise<{ success: boolean; message: string }> {
-    const users = await this.getUsers();
-    const user = users.find(u => u.id === userId);
-
-    if (!user) {
-      return { success: false, message: 'Akun pengguna tidak ditemukan.' };
+    const { data, error } = await supabase.rpc('siap_ganti_password_saya', { p_lama: oldPass.trim(), p_baru: newPass.trim() });
+    if (error) {
+      console.error('[SUPABASE ERROR] Ganti password:', error);
+      return { success: false, message: 'Gagal menghubungi server. Coba lagi.' };
     }
-
-    if (!isMandatory) {
-      // CATATAN KEAMANAN (diperbaiki 2026-08-18): sebelumnya '1234' dan 'admin'
-      // berlaku sebagai "password lama" universal yang lolos verifikasi untuk
-      // akun manapun, artinya siapa saja bisa mengganti password akun orang
-      // lain tanpa tahu password aslinya. Sudah dihapus.
-      const oldHash = hashPassword(oldPass.trim());
-      const isOldMatch = user.passwordHash === oldHash;
-      if (!isOldMatch) {
-        return { success: false, message: 'Password lama yang Anda masukkan tidak sesuai.' };
-      }
-    }
-
-    if (newPass.length < 8) {
-      return { success: false, message: 'Password baru minimal 8 karakter.' };
-    }
-
-    const newHash = hashPassword(newPass.trim());
-    if (newHash === user.passwordHash || newPass.trim() === oldPass.trim()) {
-      return { success: false, message: 'Password baru tidak boleh sama dengan password lama.' };
-    }
-
-    user.passwordHash = newHash;
-    user.isFirstLogin = false;
-    user.mustChangePassword = false;
-
-    await this.saveUser(user);
-
-    await this.addAuditLog({
-      userId: user.id,
-      userName: user.username,
-      action: 'CHANGE_PASSWORD',
-      module: 'AUTH',
-      description: 'Pengguna berhasil memperbarui password akun',
-      status: 'SUCCESS'
-    });
-
-    return {
-      success: true,
-      message: 'Password berhasil diperbarui. Silakan login kembali menggunakan password baru Anda.'
-    };
+    return { success: !!data?.ok, message: data?.pesan || (data?.ok ? 'Password berhasil diperbarui.' : 'Gagal memperbarui password.') };
   },
 
+  /** Reset oleh Admin: password sementara ACAK (bukan tanggal lahir), pegawai wajib menggantinya saat login. */
   async resetUserPasswordByAdmin(
     employeeId: string,
-    adminName: string = 'Admin'
+    _adminName: string = 'Admin'
   ): Promise<{ success: boolean; temporaryPassword: string; message: string }> {
-    const pegawaiList = await this.getPegawai();
-    const emp = pegawaiList.find(p => p.id === employeeId || p.nip === employeeId);
-
-    if (!emp) {
-      return { success: false, temporaryPassword: '', message: 'Pegawai tidak ditemukan.' };
-    }
-
-    const tempPass = generateDefaultPassword(emp.tanggalLahir, emp.nip);
-    const tempHash = hashPassword(tempPass);
-
-    const { error } = await supabase
-      .from('users_account')
-      .update({
-        password_hash: tempHash,
-        must_change_password: true,
-        is_first_login: true
-      })
-      .eq('employee_id', emp.id);
-
-    if (error) {
-      console.error('[SUPABASE ERROR] Reset password error:', error);
-      return { success: false, temporaryPassword: '', message: 'Gagal mereset password di database.' };
-    }
-
-    await this.addAuditLog({
-      userId: emp.id,
-      userName: adminName,
-      action: 'RESET_PASSWORD_ADMIN',
-      module: 'PEGAWAI',
-      description: `Admin mereset password akun pegawai ${emp.nama} (NIP: ${emp.nip}). Password sementara: ${tempPass}`,
-      status: 'SUCCESS'
+    const tempPass = buatPasswordSementara();
+    const { data, error } = await supabase.rpc('siap_admin_atur_password', {
+      p_employee_id: employeeId, p_password: tempPass, p_wajib_ganti: true
     });
-
-    return {
-      success: true,
-      temporaryPassword: tempPass,
-      message: `Password akun pegawai ${emp.nama} berhasil di-reset.`
-    };
+    if (error || !data?.ok) {
+      console.error('[SUPABASE ERROR] Reset password error:', error || data);
+      return { success: false, temporaryPassword: '', message: data?.pesan || 'Gagal mereset password di server.' };
+    }
+    return { success: true, temporaryPassword: tempPass, message: 'Password berhasil di-reset. Berikan password sementara ini kepada pegawai.' };
   },
 
   async adminSetPegawaiPassword(
     employeeId: string,
     newPassword: string,
-    adminName: string = 'Admin'
+    _adminName: string = 'Admin'
   ): Promise<{ success: boolean; message: string }> {
     if (!newPassword || newPassword.trim().length < 8) {
       return { success: false, message: 'Password baru minimal 8 karakter.' };
     }
-
-    const newHash = hashPassword(newPassword.trim());
-    const { error } = await supabase
-      .from('users_account')
-      .update({
-        password_hash: newHash,
-        is_first_login: false,
-        must_change_password: false
-      })
-      .eq('employee_id', employeeId);
-
-    if (error) {
-      console.error('[SUPABASE ERROR] Admin set password error:', error);
-      return { success: false, message: 'Gagal memperbarui password di database.' };
-    }
-
-    await this.addAuditLog({
-      userId: employeeId,
-      userName: adminName,
-      action: 'ADMIN_CHANGE_PASSWORD',
-      module: 'MANAJEMEN_PASSWORD',
-      description: `Admin (${adminName}) memperbarui password akun pegawai (ID: ${employeeId})`,
-      status: 'SUCCESS'
+    const { data, error } = await supabase.rpc('siap_admin_atur_password', {
+      p_employee_id: employeeId, p_password: newPassword.trim(), p_wajib_ganti: false
     });
-
+    if (error || !data?.ok) {
+      console.error('[SUPABASE ERROR] Admin set password error:', error || data);
+      return { success: false, message: data?.pesan || 'Gagal memperbarui password di server.' };
+    }
     return { success: true, message: 'Password akun pegawai berhasil diperbarui.' };
   },
 
@@ -750,7 +687,7 @@ export const Storage = {
   // --------------------------------------------------------------------------
   // Batas jumlah baris audit log yang disimpan. Setiap kali log baru
   // ditambahkan, baris TERLAMA di luar batas ini otomatis dihapus (lihat
-  // pruneAuditLogs di bawah) — supaya tabel ini tidak terus membesar tanpa
+  // trigger server, migrasi 010) — supaya tabel ini tidak terus membesar tanpa
   // batas, dan halaman Audit Log tidak menarik seluruh riwayat setiap kali
   // dibuka/refresh.
   AUDIT_LOG_MAX_ROWS: 200,
@@ -798,8 +735,8 @@ export const Storage = {
       module: log.module,
       description: log.description,
       status: log.status,
-      ip_address: log.ipAddress || '192.168.10.42',
-      browser: log.browser || 'Google Chrome',
+      ip_address: log.ipAddress || '-',
+      browser: log.browser || namaBrowser(),
       role: log.role
     };
 
@@ -809,41 +746,10 @@ export const Storage = {
       return false;
     }
 
-    // Jaga jumlah baris tetap di bawah AUDIT_LOG_MAX_ROWS — hapus yang
-    // paling lama kalau sudah kelebihan. Dijalankan tiap kali insert supaya
-    // tabel tidak pernah tumbuh tanpa batas; kalau gagal, tidak masalah
-    // (best-effort), insert log utama di atas tetap berhasil.
-    this.pruneAuditLogs().catch(() => {});
+    // Pemangkasan ke 200 baris terbaru kini dilakukan otomatis oleh server
+    // (trigger trg_siap_pangkas_audit, migrasi 010).
 
     return true;
-  },
-
-  async pruneAuditLogs(): Promise<void> {
-    const maxRows = this.AUDIT_LOG_MAX_ROWS;
-    const { count, error: countError } = await supabase
-      .from('audit_logs')
-      .select('id', { count: 'exact', head: true });
-
-    if (countError || count === null || count === undefined || count <= maxRows) {
-      return;
-    }
-
-    const excess = count - maxRows;
-    const { data: oldestRows, error: fetchError } = await supabase
-      .from('audit_logs')
-      .select('id')
-      .order('id', { ascending: true }) // paling lama dulu
-      .limit(excess);
-
-    if (fetchError || !oldestRows || oldestRows.length === 0) {
-      return;
-    }
-
-    const idsToDelete = oldestRows.map((r: any) => r.id);
-    const { error: deleteError } = await supabase.from('audit_logs').delete().in('id', idsToDelete);
-    if (deleteError) {
-      console.error('[SUPABASE ERROR] Error pruning audit logs:', deleteError);
-    }
   },
 
   // --------------------------------------------------------------------------
@@ -1045,6 +951,436 @@ export const Storage = {
     }
 
     return { success: true, message: 'Hak akses Kepala Stasiun berhasil dicabut.' };
+  },
+
+  // --------------------------------------------------------------------------
+  // 7a3. HAK KATIM & KASUBAG TU (fitur Pengajuan Cuti)
+  // --------------------------------------------------------------------------
+  async getKatimAccessRecords(): Promise<KatimAccessRecord[]> {
+    const { data, error } = await supabase
+      .from('katim_access')
+      .select('*')
+      .order('granted_at', { ascending: false });
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error fetching katim access:', error);
+      return [];
+    }
+
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      employeeId: row.employee_id,
+      employeeNama: row.employee_nama,
+      employeeNip: row.employee_nip,
+      employeeJabatan: row.employee_jabatan,
+      tim: row.tim,
+      jenis: (row.jenis || 'DEFINITIF') as JenisPejabat,
+      status: row.status,
+      grantedAt: row.granted_at,
+      grantedBy: row.granted_by,
+      revokedAt: row.revoked_at,
+      revokedBy: row.revoked_by
+    }));
+  },
+
+  /** Hanya 1 Katim AKTIF per tim: hak yang sedang aktif di tim itu dicabut dulu, lalu hak baru diberikan. */
+  async grantKatimAccess(emp: Pegawai, tim: string, jenis: JenisPejabat, adminName: string): Promise<{ success: boolean; message: string }> {
+    const { error: revokeError } = await supabase
+      .from('katim_access')
+      .update({ status: 'TIDAK_AKTIF', revoked_at: new Date().toISOString(), revoked_by: adminName })
+      .eq('tim', tim)
+      .eq('status', 'AKTIF');
+
+    if (revokeError) {
+      console.error('[SUPABASE ERROR] Error revoking previous katim access:', revokeError);
+      return { success: false, message: 'Gagal memperbarui hak Katim. Pastikan migration 004 sudah dijalankan di Supabase.' };
+    }
+
+    const { error } = await supabase.from('katim_access').insert([{
+      id: `KATIM_${Date.now()}`,
+      employee_id: emp.id,
+      employee_nama: emp.nama,
+      employee_nip: emp.nip,
+      employee_jabatan: emp.jabatan || '',
+      tim,
+      jenis,
+      status: 'AKTIF',
+      granted_at: new Date().toISOString(),
+      granted_by: adminName
+    }]);
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error granting katim access:', error);
+      return { success: false, message: 'Gagal memberikan hak akses Katim. Silakan coba lagi.' };
+    }
+
+    return { success: true, message: `${emp.nama} sekarang menjadi ${jenis === 'PLH' ? 'Plh. ' : ''}Katim untuk tim "${tim}".` };
+  },
+
+  async revokeKatimAccess(recordId: string, adminName: string): Promise<{ success: boolean; message: string }> {
+    const { error } = await supabase
+      .from('katim_access')
+      .update({ status: 'TIDAK_AKTIF', revoked_at: new Date().toISOString(), revoked_by: adminName })
+      .eq('id', recordId);
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error revoking katim access:', error);
+      return { success: false, message: 'Gagal mencabut hak akses Katim. Silakan coba lagi.' };
+    }
+    return { success: true, message: 'Hak akses Katim berhasil dicabut.' };
+  },
+
+  async getKasubagAccessRecords(): Promise<KasubagAccessRecord[]> {
+    const { data, error } = await supabase
+      .from('kasubag_access')
+      .select('*')
+      .order('granted_at', { ascending: false });
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error fetching kasubag access:', error);
+      return [];
+    }
+
+    return (data || []).map((row: any) => ({
+      id: row.id,
+      employeeId: row.employee_id,
+      employeeNama: row.employee_nama,
+      employeeNip: row.employee_nip,
+      employeeJabatan: row.employee_jabatan,
+      jenis: (row.jenis || 'DEFINITIF') as JenisPejabat,
+      status: row.status,
+      grantedAt: row.granted_at,
+      grantedBy: row.granted_by,
+      revokedAt: row.revoked_at,
+      revokedBy: row.revoked_by
+    }));
+  },
+
+  /** Hanya 1 pemegang AKTIF: hak yang sedang aktif dicabut dulu, lalu hak baru diberikan. */
+  async grantKasubagAccess(emp: Pegawai, jenis: JenisPejabat, adminName: string): Promise<{ success: boolean; message: string }> {
+    const { error: revokeError } = await supabase
+      .from('kasubag_access')
+      .update({ status: 'TIDAK_AKTIF', revoked_at: new Date().toISOString(), revoked_by: adminName })
+      .eq('status', 'AKTIF');
+
+    if (revokeError) {
+      console.error('[SUPABASE ERROR] Error revoking previous kasubag access:', revokeError);
+      return { success: false, message: 'Gagal memperbarui hak akses Kasubag TU. Pastikan migration 004 sudah dijalankan di Supabase.' };
+    }
+
+    const { error } = await supabase.from('kasubag_access').insert([{
+      id: `KASUBAG_${Date.now()}`,
+      employee_id: emp.id,
+      employee_nama: emp.nama,
+      employee_nip: emp.nip,
+      employee_jabatan: emp.jabatan || '',
+      jenis,
+      status: 'AKTIF',
+      granted_at: new Date().toISOString(),
+      granted_by: adminName
+    }]);
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error granting kasubag access:', error);
+      return { success: false, message: 'Gagal memberikan hak akses Kasubag TU. Silakan coba lagi.' };
+    }
+    return { success: true, message: `${emp.nama} sekarang menjadi ${jenis === 'PLH' ? 'Plh. ' : ''}Kasubag Tata Usaha.` };
+  },
+
+  async revokeKasubagAccess(adminName: string): Promise<{ success: boolean; message: string }> {
+    const { error } = await supabase
+      .from('kasubag_access')
+      .update({ status: 'TIDAK_AKTIF', revoked_at: new Date().toISOString(), revoked_by: adminName })
+      .eq('status', 'AKTIF');
+
+    if (error) {
+      console.error('[SUPABASE ERROR] Error revoking kasubag access:', error);
+      return { success: false, message: 'Gagal mencabut hak akses Kasubag TU. Silakan coba lagi.' };
+    }
+    return { success: true, message: 'Hak akses Kasubag TU berhasil dicabut.' };
+  },
+
+  // --------------------------------------------------------------------------
+  // 7a4. PENGAJUAN CUTI (kalender, saldo, pengajuan, riwayat, tanda tangan)
+  // --------------------------------------------------------------------------
+  // Kolom daftar TANPA tanda tangan (gambar besar) supaya sinkronisasi berkala tetap ringan.
+  _cutiCols: 'id,employee_id,nama,nip,jabatan,unit_kerja,tim,status_pegawai,jenis,alasan,tujuan,tanggal_mulai,tanggal_selesai,tanggal_potong,jumlah_hari,cuti_sebelumnya,no_hp,lampiran_url,lampiran_nama,status,katim_id,katim_nama,katim_nip,katim_jabatan,katim_jenis,katim_at,katim_catatan,nomor_surat,tanggal_surat,admin_nama,admin_at,catatan_admin,tte_kasubag_at,tte_kepsta_at,keputusan_kasubag,keputusan_kepsta,link_drive,dikunci,kasubag_nama,kasubag_nip,kasubag_plh,kepsta_nama,kepsta_nip,kepsta_plh,created_at,updated_at',
+
+  _mapCuti(row: any): PengajuanCuti {
+    return {
+      id: row.id,
+      employeeId: row.employee_id,
+      nama: row.nama,
+      nip: row.nip,
+      jabatan: row.jabatan || '',
+      unitKerja: row.unit_kerja || '',
+      tim: row.tim || '',
+      statusPegawai: row.status_pegawai || '',
+      jenis: row.jenis,
+      alasan: row.alasan || '',
+      tujuan: row.tujuan || '',
+      tanggalMulai: row.tanggal_mulai,
+      tanggalSelesai: row.tanggal_selesai,
+      tanggalPotong: Array.isArray(row.tanggal_potong) ? row.tanggal_potong : [],
+      jumlahHari: row.jumlah_hari || 0,
+      cutiSebelumnya: row.cuti_sebelumnya || '-',
+      noHp: row.no_hp || '',
+      lampiranUrl: row.lampiran_url || undefined,
+      lampiranNama: row.lampiran_nama || undefined,
+      ttdPegawai: row.ttd_pegawai || undefined,
+      status: row.status,
+      katimId: row.katim_id || undefined,
+      katimNama: row.katim_nama || undefined,
+      katimNip: row.katim_nip || undefined,
+      katimJabatan: row.katim_jabatan || undefined,
+      katimJenis: row.katim_jenis || undefined,
+      katimAt: row.katim_at || undefined,
+      katimCatatan: row.katim_catatan || undefined,
+      ttdKatim: row.ttd_katim || undefined,
+      nomorSurat: row.nomor_surat || undefined,
+      tanggalSurat: row.tanggal_surat || undefined,
+      adminNama: row.admin_nama || undefined,
+      adminAt: row.admin_at || undefined,
+      catatanAdmin: row.catatan_admin || undefined,
+      tteKasubagAt: row.tte_kasubag_at || undefined,
+      tteKepsatAt: row.tte_kepsta_at || undefined,
+      keputusanKasubag: row.keputusan_kasubag || undefined,
+      keputusanKepsta: row.keputusan_kepsta || undefined,
+      linkDrive: row.link_drive || undefined,
+      dikunci: !!row.dikunci,
+      kasubagNama: row.kasubag_nama || undefined,
+      kasubagNip: row.kasubag_nip || undefined,
+      kasubagPlh: !!row.kasubag_plh,
+      kepstaNama: row.kepsta_nama || undefined,
+      kepstaNip: row.kepsta_nip || undefined,
+      kepstaPlh: !!row.kepsta_plh,
+      sumber: row.sumber === 'MANUAL' ? 'MANUAL' : 'APLIKASI',
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    };
+  },
+
+  async getLiburNasional(): Promise<LiburNasional[]> {
+    const { data, error } = await supabase.from('libur_nasional').select('*').order('tanggal', { ascending: true });
+    if (error) { console.error('[SUPABASE ERROR] Error fetching libur_nasional:', error); return []; }
+    return (data || []).map((r: any) => ({ tanggal: r.tanggal, keterangan: r.keterangan, jenis: r.jenis }));
+  },
+
+  async saveLiburNasional(l: LiburNasional): Promise<boolean> {
+    const { error } = await supabase.from('libur_nasional').upsert([{ tanggal: l.tanggal, keterangan: l.keterangan, jenis: l.jenis }]);
+    if (error) { console.error('[SUPABASE ERROR] Error saving libur:', error); return false; }
+    return true;
+  },
+
+  async deleteLiburNasional(tanggal: string): Promise<boolean> {
+    const { error } = await supabase.from('libur_nasional').delete().eq('tanggal', tanggal);
+    if (error) { console.error('[SUPABASE ERROR] Error deleting libur:', error); return false; }
+    return true;
+  },
+
+  async getSaldoCutiAwal(employeeId?: string): Promise<SaldoCutiAwal[]> {
+    let q = supabase.from('saldo_cuti_awal').select('*');
+    if (employeeId) q = q.eq('employee_id', employeeId);
+    const { data, error } = await q;
+    if (error) { console.error('[SUPABASE ERROR] Error fetching saldo_cuti_awal:', error); return []; }
+    return (data || []).map((r: any) => ({
+      id: r.id, employeeId: r.employee_id, tahun: r.tahun,
+      bawaan: Number(r.bawaan) || 0, terpakai: Number(r.terpakai) || 0, tambahan: Number(r.tambahan) || 0,
+      catatan: r.catatan || undefined, updatedBy: r.updated_by || undefined, updatedAt: r.updated_at || undefined
+    }));
+  },
+
+  /** Simpan saldo awal + catat setiap perubahan ke saldo_cuti_log. Hanya baris yang benar-benar berubah yang dicatat. */
+  async upsertSaldoCutiAwal(
+    rows: Array<Omit<SaldoCutiAwal, 'id'>>, adminName: string,
+    opts: { info?: Record<string, { nama: string; nip: string }>; alasan?: string; sumber?: 'MANUAL' | 'IMPORT' } = {}
+  ): Promise<{ ok: boolean; logOk: boolean; berubah: number }> {
+    if (rows.length === 0) return { ok: true, logOk: true, berubah: 0 };
+    const ids = Array.from(new Set(rows.map(r => r.employeeId)));
+    const { data: lama } = await supabase.from('saldo_cuti_awal').select('employee_id,tahun,bawaan,terpakai,tambahan').in('employee_id', ids);
+    const lamaMap = new Map<string, any>((lama || []).map((r: any) => [`${r.employee_id}|${r.tahun}`, r]));
+
+    const payload = rows.map(r => ({
+      id: `SALDO_${r.employeeId}_${r.tahun}`,
+      employee_id: r.employeeId, tahun: r.tahun,
+      bawaan: r.bawaan, terpakai: r.terpakai, tambahan: r.tambahan,
+      catatan: r.catatan || null, updated_by: adminName, updated_at: new Date().toISOString()
+    }));
+    const { error } = await supabase.from('saldo_cuti_awal').upsert(payload, { onConflict: 'employee_id,tahun' });
+    if (error) { console.error('[SUPABASE ERROR] Error saving saldo_cuti_awal:', error); return { ok: false, logOk: false, berubah: 0 }; }
+
+    const logs: any[] = [];
+    rows.forEach(r => {
+      const o = lamaMap.get(`${r.employeeId}|${r.tahun}`);
+      const sama = o && Number(o.bawaan) === r.bawaan && Number(o.terpakai) === r.terpakai && Number(o.tambahan) === r.tambahan;
+      if (sama) return;
+      const inf = opts.info?.[r.employeeId];
+      logs.push({
+        id: `SL_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        employee_id: r.employeeId, employee_nama: inf?.nama || null, employee_nip: inf?.nip || null, tahun: r.tahun,
+        bawaan_lama: o ? Number(o.bawaan) : null, bawaan_baru: r.bawaan,
+        terpakai_lama: o ? Number(o.terpakai) : null, terpakai_baru: r.terpakai,
+        tambahan_lama: o ? Number(o.tambahan) : null, tambahan_baru: r.tambahan,
+        catatan: r.catatan || null, alasan: opts.alasan || null, sumber: opts.sumber || 'MANUAL', oleh: adminName
+      });
+    });
+    if (logs.length === 0) return { ok: true, logOk: true, berubah: 0 };
+    const { error: logErr } = await supabase.from('saldo_cuti_log').insert(logs);
+    if (logErr) console.error('[SUPABASE ERROR] Error writing saldo_cuti_log:', logErr);
+    return { ok: true, logOk: !logErr, berubah: logs.length };
+  },
+
+  async getSaldoCutiLog(limit = 500): Promise<SaldoCutiLog[]> {
+    const { data, error } = await supabase.from('saldo_cuti_log').select('*').order('created_at', { ascending: false }).limit(limit);
+    if (error) { console.error('[SUPABASE ERROR] Error fetching saldo_cuti_log:', error); return []; }
+    return (data || []).map((r: any) => ({
+      id: r.id, employeeId: r.employee_id, nama: r.employee_nama || '', nip: r.employee_nip || '', tahun: r.tahun,
+      bawaanLama: r.bawaan_lama == null ? null : Number(r.bawaan_lama), bawaanBaru: Number(r.bawaan_baru),
+      terpakaiLama: r.terpakai_lama == null ? null : Number(r.terpakai_lama), terpakaiBaru: Number(r.terpakai_baru),
+      tambahanLama: r.tambahan_lama == null ? null : Number(r.tambahan_lama), tambahanBaru: Number(r.tambahan_baru),
+      catatan: r.catatan || undefined, alasan: r.alasan || undefined, sumber: r.sumber, oleh: r.oleh, createdAt: r.created_at
+    }));
+  },
+
+  /** all = semua pengajuan (Admin). Selain itu: milik employeeId dan/atau milik tim-tim yang dipegang Katim. */
+  // null = belum dicek; true/false = kolom "sumber" (migrasi 011) tersedia atau belum
+  _adaKolomSumber: null as boolean | null,
+
+  async getPengajuanCuti(filter: { all?: boolean; employeeId?: string; tims?: string[] }): Promise<PengajuanCuti[]> {
+    const dasar = (Storage as any)._cutiCols as string;
+    if ((Storage as any)._adaKolomSumber === null) {
+      // Kode ini tetap berjalan walau SQL 011 belum dijalankan (kolom sumber belum ada).
+      const uji = await supabase.from('pengajuan_cuti').select('sumber').limit(1);
+      (Storage as any)._adaKolomSumber = !uji.error;
+      if (uji.error) console.warn('[CUTI] Kolom "sumber" belum tersedia. Jalankan migrations/011_catat_cuti_manual.sql agar fitur Catat Cuti Manual aktif.');
+    }
+    const cols = (Storage as any)._adaKolomSumber ? `${dasar},sumber` : dasar;
+    const queries: any[] = [];
+    if (filter.all) {
+      queries.push(supabase.from('pengajuan_cuti').select(cols).order('created_at', { ascending: false }));
+    } else {
+      if (filter.employeeId) queries.push(supabase.from('pengajuan_cuti').select(cols).eq('employee_id', filter.employeeId).order('created_at', { ascending: false }));
+      if (filter.tims && filter.tims.length > 0) queries.push(supabase.from('pengajuan_cuti').select(cols).in('tim', filter.tims).order('created_at', { ascending: false }));
+    }
+    const results = await Promise.all(queries);
+    const byId = new Map<string, PengajuanCuti>();
+    for (const res of results) {
+      if (res.error) { console.error('[SUPABASE ERROR] Error fetching pengajuan_cuti:', res.error); continue; }
+      (res.data || []).forEach((r: any) => byId.set(r.id, (Storage as any)._mapCuti(r)));
+    }
+    return Array.from(byId.values()).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  },
+
+  async getPengajuanCutiTtd(id: string): Promise<{ ttdPegawai?: string; ttdKatim?: string }> {
+    // Kolom tanda tangan tidak bisa dibaca langsung; server memeriksa hak akses dulu.
+    const { data, error } = await supabase.rpc('siap_ttd_pengajuan', { p_id: id });
+    if (error || !data) return {};
+    return { ttdPegawai: data.ttd_pegawai || undefined, ttdKatim: data.ttd_katim || undefined };
+  },
+
+  /** Kalender tim untuk pegawai biasa: siapa yang cuti (tanpa jenis/alasan — privasi). */
+  async getKalenderTimSaya(): Promise<PengajuanCuti[]> {
+    const { data, error } = await supabase.rpc('siap_kalender_tim_saya');
+    if (error) { console.error('[SUPABASE ERROR] Error fetching kalender tim:', error); return []; }
+    return (data || []).map((r: any) => ({
+      ...(Storage as any)._mapCuti({ ...r, jenis: 'TAHUNAN' }),
+      ringkas: true
+    }));
+  },
+
+  async createPengajuanCuti(p: PengajuanCuti, ttdPegawai: string | null, ttdKatim?: string | null): Promise<{ success: boolean; message: string }> {
+    const { error } = await supabase.from('pengajuan_cuti').insert([{
+      id: p.id, employee_id: p.employeeId, nama: p.nama, nip: p.nip, jabatan: p.jabatan, unit_kerja: p.unitKerja,
+      tim: p.tim, status_pegawai: p.statusPegawai, jenis: p.jenis, alasan: p.alasan, tujuan: p.tujuan,
+      tanggal_mulai: p.tanggalMulai, tanggal_selesai: p.tanggalSelesai, tanggal_potong: p.tanggalPotong,
+      jumlah_hari: p.jumlahHari, cuti_sebelumnya: p.cutiSebelumnya, no_hp: p.noHp || null,
+      lampiran_url: p.lampiranUrl || null, lampiran_nama: p.lampiranNama || null, ttd_pegawai: ttdPegawai,
+      status: p.status, katim_id: p.katimId || null, katim_nama: p.katimNama || null, katim_nip: p.katimNip || null,
+      katim_jabatan: p.katimJabatan || null, katim_jenis: p.katimJenis || null, katim_catatan: p.katimCatatan || null,
+      katim_at: p.katimAt || null, ttd_katim: ttdKatim || null
+    }]);
+    if (error) {
+      console.error('[SUPABASE ERROR] Error creating pengajuan_cuti:', error);
+      return { success: false, message: 'Gagal menyimpan pengajuan cuti. Pastikan migration 005 sudah dijalankan di Supabase.' };
+    }
+    await Storage.addCutiRiwayat(p.id, 'DIAJUKAN', p.nama, 'PEGAWAI', undefined);
+    return { success: true, message: 'Pengajuan cuti berhasil dikirim.' };
+  },
+
+  /** Ubah status hanya bila status saat ini masih sesuai (mencegah dua orang memutuskan bersamaan). */
+  async updateStatusCuti(id: string, dariStatus: StatusCuti, fields: Record<string, unknown>, aksi: string, oleh: string, peran: string, catatan?: string): Promise<{ success: boolean; message: string }> {
+    const { data, error } = await supabase
+      .from('pengajuan_cuti')
+      .update({ ...fields, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .eq('status', dariStatus)
+      .select('id');
+    if (error) {
+      console.error('[SUPABASE ERROR] Error updating pengajuan_cuti:', error);
+      return { success: false, message: 'Gagal memperbarui pengajuan. Silakan coba lagi.' };
+    }
+    if (!data || data.length === 0) {
+      return { success: false, message: 'Status pengajuan sudah berubah (mungkin sudah diproses pihak lain). Muat ulang halaman.' };
+    }
+    await Storage.addCutiRiwayat(id, aksi, oleh, peran, catatan);
+    return { success: true, message: 'Berhasil.' };
+  },
+
+  /**
+   * Admin mencatat cuti yang SUDAH DISETUJUI di luar aplikasi (migrasi 011).
+   * Langsung berstatus SELESAI: tampil di kalender & memotong saldo, tanpa PDF/TTE.
+   */
+  async catatCutiManual(p: PengajuanCuti, adminNama: string, dasar: string, sudahDisetujui = true): Promise<{ success: boolean; message: string }> {
+    const { error } = await supabase.from('pengajuan_cuti').insert([{
+      id: p.id, employee_id: p.employeeId, nama: p.nama, nip: p.nip, jabatan: p.jabatan, unit_kerja: p.unitKerja,
+      tim: p.tim, status_pegawai: p.statusPegawai, jenis: p.jenis, alasan: p.alasan || null, tujuan: null,
+      tanggal_mulai: p.tanggalMulai, tanggal_selesai: p.tanggalSelesai, tanggal_potong: p.tanggalPotong,
+      jumlah_hari: p.jumlahHari, cuti_sebelumnya: '-', no_hp: null,
+      status: sudahDisetujui ? 'SELESAI' : 'MENUNGGU_TTE', sumber: 'MANUAL',
+      nomor_surat: p.nomorSurat || null, tanggal_surat: p.tanggalSurat || null,
+      admin_nama: adminNama, admin_at: new Date().toISOString(), catatan_admin: dasar, dikunci: true
+    }]);
+    if (error) {
+      console.error('[SUPABASE ERROR] Gagal mencatat cuti manual:', error);
+      const belum011 = /sumber/i.test(error.message || '');
+      return { success: false, message: belum011
+        ? 'Kolom penanda belum ada di database. Jalankan migrations/011_catat_cuti_manual.sql terlebih dahulu.'
+        : 'Gagal menyimpan catatan cuti. Coba lagi.' };
+    }
+    await Storage.addCutiRiwayat(p.id, sudahDisetujui ? 'DICATAT_MANUAL' : 'DICATAT_MANUAL_MENUNGGU', adminNama, 'ADMIN_SDM', dasar);
+    return { success: true, message: 'Cuti berhasil dicatat.' };
+  },
+
+  async addCutiRiwayat(pengajuanId: string, aksi: string, oleh: string, peran?: string, catatan?: string): Promise<void> {
+    const { error } = await supabase.from('cuti_riwayat').insert([{
+      id: `CR_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      pengajuan_id: pengajuanId, aksi, oleh, peran: peran || null, catatan: catatan || null
+    }]);
+    if (error) console.error('[SUPABASE ERROR] Error adding cuti_riwayat:', error);
+  },
+
+  async getCutiRiwayat(pengajuanId: string): Promise<CutiRiwayat[]> {
+    const { data, error } = await supabase.from('cuti_riwayat').select('*').eq('pengajuan_id', pengajuanId).order('created_at', { ascending: true });
+    if (error) { console.error('[SUPABASE ERROR] Error fetching cuti_riwayat:', error); return []; }
+    return (data || []).map((r: any) => ({ id: r.id, pengajuanId: r.pengajuan_id, aksi: r.aksi, oleh: r.oleh, peran: r.peran || undefined, catatan: r.catatan || undefined, createdAt: r.created_at }));
+  },
+
+  async getTandaTangan(employeeId: string): Promise<string | null> {
+    const { data, error } = await supabase.from('tanda_tangan_pegawai').select('data_url').eq('employee_id', employeeId).maybeSingle();
+    if (error) { console.error('[SUPABASE ERROR] Error fetching tanda tangan:', error); return null; }
+    return data?.data_url || null;
+  },
+
+  async saveTandaTangan(employeeId: string, dataUrl: string): Promise<boolean> {
+    const { error } = await supabase.from('tanda_tangan_pegawai').upsert([{ employee_id: employeeId, data_url: dataUrl, updated_at: new Date().toISOString() }]);
+    if (error) { console.error('[SUPABASE ERROR] Error saving tanda tangan:', error); return false; }
+    return true;
+  },
+
+  async updatePegawaiNoHp(employeeId: string, noHp: string): Promise<boolean> {
+    const { error } = await supabase.from('pegawai').update({ no_hp: noHp || null }).eq('id', employeeId);
+    if (error) { console.error('[SUPABASE ERROR] Error updating no_hp:', error); return false; }
+    return true;
   },
 
   // --------------------------------------------------------------------------

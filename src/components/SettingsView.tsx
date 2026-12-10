@@ -3,6 +3,7 @@ import { Settings as SettingsIcon, Database, RefreshCw, Download, ShieldCheck, B
 import { UNIT_KERJA_LIST } from '../data/initialData';
 import { UserAccount, Pegawai } from '../types';
 import { Storage } from '../lib/storage';
+import { RilisCutiCard } from './RilisCutiCard';
 
 interface SettingsViewProps {
   currentUser?: UserAccount | null;
@@ -213,6 +214,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </button>
         )}
       </div>
+
+      {(currentUser?.role === 'ADMIN_SDM' || currentUser?.role === 'SUPER_ADMIN') && (
+        <RilisCutiCard adminName={currentPegawai?.nama || currentUser?.username || 'Admin'} onShowSuccess={onShowSuccess} />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* System Settings Form */}

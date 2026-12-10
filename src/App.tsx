@@ -1,27 +1,35 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { 
-  Pegawai, UserAccount, PengajuanPelatihan, ApprovalHistoryItem, AuditLogItem, Role, SubmissionStatus, SertifikatPelatihan, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege
+  Pegawai, UserAccount, PengajuanPelatihan, ApprovalHistoryItem, AuditLogItem, Role, SubmissionStatus, SertifikatPelatihan, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege, KatimAccessRecord, KasubagAccessRecord, getTimPegawai, PengajuanCuti, LiburNasional, SaldoCutiAwal
 } from './types';
-import { Storage, generateDefaultPassword, hashPassword } from './lib/storage';
+import { Storage, namaBrowser } from './lib/storage';
 import { SessionManager } from './lib/session';
+import { supabase } from './lib/supabase';
 
 import { Header } from './components/Header';
 import { Sidebar, ActiveTab } from './components/Sidebar';
 import { DashboardView } from './components/DashboardView';
-import { PegawaiView } from './components/PegawaiView';
-import { PengajuanView } from './components/PengajuanView';
-import { ApprovalView } from './components/ApprovalView';
-import { SertifikatPelatihanView } from './components/SertifikatPelatihanView';
-import { SertifikatPegawaiView } from './components/SertifikatPegawaiView';
-import { AuditLogView } from './components/AuditLogView';
-import { SettingsView } from './components/SettingsView';
-import { KepalaStasiunAccessManagementView } from './components/KepalaStasiunAccessManagementView';
+const PegawaiView = lazy(() => import('./components/PegawaiView').then(m => ({ default: m.PegawaiView })));
+const PengajuanView = lazy(() => import('./components/PengajuanView').then(m => ({ default: m.PengajuanView })));
+const ApprovalView = lazy(() => import('./components/ApprovalView').then(m => ({ default: m.ApprovalView })));
+const SertifikatPelatihanView = lazy(() => import('./components/SertifikatPelatihanView').then(m => ({ default: m.SertifikatPelatihanView })));
+const SertifikatPegawaiView = lazy(() => import('./components/SertifikatPegawaiView').then(m => ({ default: m.SertifikatPegawaiView })));
+const AuditLogView = lazy(() => import('./components/AuditLogView').then(m => ({ default: m.AuditLogView })));
+const SettingsView = lazy(() => import('./components/SettingsView').then(m => ({ default: m.SettingsView })));
+const KepalaStasiunAccessManagementView = lazy(() => import('./components/KepalaStasiunAccessManagementView').then(m => ({ default: m.KepalaStasiunAccessManagementView })));
+const HakAksesCutiView = lazy(() => import('./components/HakAksesCutiView').then(m => ({ default: m.HakAksesCutiView })));
+const PengajuanCutiView = lazy(() => import('./components/PengajuanCutiView').then(m => ({ default: m.PengajuanCutiView })));
+const PersetujuanCutiKatimView = lazy(() => import('./components/PersetujuanCutiKatimView').then(m => ({ default: m.PersetujuanCutiKatimView })));
+const SaldoKalenderCutiView = lazy(() => import('./components/SaldoKalenderCutiView').then(m => ({ default: m.SaldoKalenderCutiView })));
+const KalenderCutiView = lazy(() => import('./components/KalenderCutiView').then(m => ({ default: m.KalenderCutiView })));
+import { CutiBerandaPanel } from './components/CutiBerandaPanel';
+import { hariIniISO } from './lib/cutiRules';
+const ProsesCutiAdminView = lazy(() => import('./components/ProsesCutiAdminView').then(m => ({ default: m.ProsesCutiAdminView })));
 import { NewFeatureBanner } from './components/NewFeatureBanner';
-import { DashboardTvrissView } from './components/DashboardTvrissView';
-import { ManajemenPasswordView } from './components/ManajemenPasswordView';
+const DashboardTvrissView = lazy(() => import('./components/DashboardTvrissView').then(m => ({ default: m.DashboardTvrissView })));
+const ManajemenPasswordView = lazy(() => import('./components/ManajemenPasswordView').then(m => ({ default: m.ManajemenPasswordView })));
 import { LoginPage } from './components/LoginPage';
 
-import { LoginModal } from './components/LoginModal';
 import { ChangePasswordModal } from './components/ChangePasswordModal';
 import { SuratCetakModal } from './components/SuratCetakModal';
 import { SuccessModal, SuccessModalState } from './components/SuccessModal';
@@ -31,6 +39,14 @@ import {
   FileText, Calendar, Building2, MapPin, UserCheck, CheckCircle2,
   XCircle, Clock, ArrowUpRight, Printer, AlertCircle, ShieldCheck, ShieldAlert, X, ArrowLeft
 } from 'lucide-react';
+
+/** Tampilan singkat saat potongan halaman sedang diunduh (code splitting). */
+const MemuatHalaman: React.FC = () => (
+  <div className="flex items-center justify-center py-24 text-slate-500 text-sm font-semibold gap-3">
+    <span className="w-5 h-5 border-2 border-blue-900 border-t-transparent rounded-full animate-spin" />
+    Memuat halaman…
+  </div>
+);
 
 function MainAppContent() {
   const { closeAllDropdowns } = useDropdownContext();
@@ -50,6 +66,14 @@ function MainAppContent() {
   const [certificates, setCertificates] = useState<SertifikatPelatihan[]>([]);
   const [activeKepstaRecord, setActiveKepstaRecord] = useState<KepalaStasiunAccessRecord | null>(null);
   const [allAccessRecords, setAllAccessRecords] = useState<KepalaStasiunAccessRecord[]>([]);
+  const [katimRecords, setKatimRecords] = useState<KatimAccessRecord[]>([]);
+  const [kasubagRecords, setKasubagRecords] = useState<KasubagAccessRecord[]>([]);
+  const [pengajuanCuti, setPengajuanCuti] = useState<PengajuanCuti[]>([]);
+  const [liburList, setLiburList] = useState<LiburNasional[]>([]);
+  const [saldoBaselines, setSaldoBaselines] = useState<SaldoCutiAwal[]>([]);
+  const [cutiTick, setCutiTick] = useState(0);
+  /** Tanggal rilis fitur cuti untuk non-Admin (YYYY-MM-DD). undefined = belum dimuat, null = tidak diatur (langsung tampil). */
+  const [cutiRilis, setCutiRilis] = useState<string | null | undefined>(undefined);
 
   // Auth State
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
@@ -92,8 +116,20 @@ function MainAppContent() {
 
   // Initialize & Synchronize All Data & Session from Storage
   const loadData = async () => {
-    await Storage.init();
-    const [pList, uList, sList, hList, lList, cList, kepstaActive, kepstaAll] = await Promise.all([
+    // Identitas pengguna berasal dari sesi Supabase Auth (token server), bukan localStorage.
+    const akun = await Storage.akunSaya();
+    if (!akun) {
+      setCurrentUser(null);
+      return;
+    }
+    if (!SessionManager.getValidSession()) {
+      // Sesi tersimpan, tetapi sudah lebih dari 15 menit tanpa aktivitas
+      await Storage.keluar();
+      setCurrentUser(null);
+      return;
+    }
+
+    const [pList, uList, sList, hList, lList, cList, kepstaActive, kepstaAll, katimAll, kasubagAll] = await Promise.all([
       Storage.getPegawai(),
       Storage.getUsers(),
       Storage.getSubmissions(),
@@ -101,7 +137,9 @@ function MainAppContent() {
       Storage.getAuditLogs(),
       Storage.getCertificates(),
       Storage.getActiveKepalaStasiunAccess(),
-      Storage.getKepalaStasiunAccessRecords()
+      Storage.getKepalaStasiunAccessRecords(),
+      Storage.getKatimAccessRecords(),
+      Storage.getKasubagAccessRecords()
     ]);
 
     setPegawaiList(pList);
@@ -112,22 +150,22 @@ function MainAppContent() {
     setCertificates(cList);
     setActiveKepstaRecord(kepstaActive);
     setAllAccessRecords(kepstaAll);
-
-    // Verify Session
-    const activeSession = SessionManager.getValidSession();
-    if (activeSession) {
-      const matchedUser = uList.find(u => u.id === activeSession.userId && u.isActive);
-      if (matchedUser) {
-        setCurrentUser(matchedUser);
-      } else {
-        SessionManager.clearSession();
-        setCurrentUser(null);
-      }
-    } else {
-      setCurrentUser(null);
-    }
+    setKatimRecords(katimAll);
+    setKasubagRecords(kasubagAll);
+    setCutiTick(t => t + 1);
+    setCurrentUser(akun);
   };
 
+  // Bila sesi Supabase berakhir (logout di tab lain, token dicabut Admin), kembali ke halaman login.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setCurrentUser(null);
+        setCurrentPegawai(null);
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -140,7 +178,7 @@ function MainAppContent() {
   useEffect(() => {
     if (!currentUser) return;
 
-    const AUTO_SYNC_INTERVAL_MS = 12000; // 12 detik
+    const AUTO_SYNC_INTERVAL_MS = 30000; // 30 detik (data juga dimuat ulang saat tab kembali aktif)
 
     const silentSync = () => {
       // Jangan ganggu jika tab sedang tidak aktif/di-minimize (hemat request & hindari flicker)
@@ -208,6 +246,7 @@ function MainAppContent() {
         });
 
         SessionManager.clearSession();
+        Storage.keluar();
         setCurrentUser(null);
         setCurrentPegawai(null);
         setSessionTimeoutMessage('Sesi login Anda telah berakhir karena tidak ada aktivitas selama 15 menit. Silakan login kembali.');
@@ -220,10 +259,52 @@ function MainAppContent() {
     };
   }, [currentUser, currentPegawai]);
 
+  // Data cuti dimuat sesuai peran: Admin = semua; lainnya = milik sendiri (+ tim bila Katim)
+  const timKatimSaya = katimRecords
+    .filter(r => r.status === 'AKTIF' && !!currentUser?.employeeId && r.employeeId === currentUser.employeeId)
+    .map(r => r.tim);
+  const timKatimKey = timKatimSaya.join('|');
+  const adaHakKatim = timKatimSaya.length > 0;
+  useEffect(() => {
+    if (!currentUser) { setPengajuanCuti([]); setSaldoBaselines([]); return; }
+    let batal = false;
+    const admin = currentUser.role === 'ADMIN_SDM' || currentUser.role === 'SUPER_ADMIN';
+    const kepstaNow = currentUser.role === 'KEPALA_STASIUN' || checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser.employeeId, activeKepstaRecord, currentPegawai);
+    (async () => {
+      const semua = admin || kepstaNow;
+      const timSendiri = currentPegawai ? getTimPegawai(currentPegawai) : '';
+      // Pegawai yang bukan Katim timnya sendiri hanya mendapat versi ringkas
+      // cuti rekan setim (untuk kalender), tanpa jenis/alasan cuti.
+      const perluKalenderRingkas = !semua && !!timSendiri && !timKatimSaya.includes(timSendiri);
+      const [pc, lb, sb, kalTim, rilis] = await Promise.all([
+        Storage.getPengajuanCuti(semua ? { all: true } : { employeeId: currentUser.employeeId || undefined, tims: timKatimSaya }),
+        Storage.getLiburNasional(),
+        (admin || adaHakKatim) ? Storage.getSaldoCutiAwal() : Storage.getSaldoCutiAwal(currentUser.employeeId || '__none__'),
+        perluKalenderRingkas ? Storage.getKalenderTimSaya() : Promise.resolve([] as PengajuanCuti[]),
+        Storage.getAppSetting('CUTI_RILIS_PEGAWAI')
+      ]);
+      if (batal) return;
+      setCutiRilis(rilis && /^\d{4}-\d{2}-\d{2}$/.test(rilis.trim()) ? rilis.trim() : null);
+      const ids = new Set(pc.map(p => p.id));
+      setPengajuanCuti([...pc, ...kalTim.filter(p => !ids.has(p.id))]); setLiburList(lb); setSaldoBaselines(sb);
+    })();
+    return () => { batal = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id, currentUser?.role, currentUser?.employeeId, currentPegawai?.id, activeKepstaRecord?.id, timKatimKey, cutiTick]);
+
+  // Rilis fitur cuti: Admin selalu melihat; pegawai lain mulai tanggal rilis (diatur di Pengaturan System)
+  const adminCuti = currentUser?.role === 'ADMIN_SDM' || currentUser?.role === 'SUPER_ADMIN';
+  const cutiTerbuka = adminCuti || (cutiRilis !== undefined && (cutiRilis === null || hariIniISO() >= cutiRilis));
+  const TAB_CUTI: ActiveTab[] = ['pengajuan_cuti', 'persetujuan_cuti', 'kalender_cuti', 'proses_cuti', 'saldo_cuti'];
+
   // Role permissions & Special Privilege Access checker
   const isTabAllowed = (tab: ActiveTab, role?: Role) => {
     if (!role) return false;
     if (role === 'SUPER_ADMIN' || role === 'ADMIN_SDM') return true;
+    if (TAB_CUTI.includes(tab) && !cutiTerbuka) return false;
+    if (tab === 'pengajuan_cuti') return role === 'PEGAWAI';
+    if (tab === 'kalender_cuti') return true;
+    if (tab === 'persetujuan_cuti') return adaHakKatim;
 
     const hasKepstaPrivilege = checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai);
 
@@ -242,28 +323,6 @@ function MainAppContent() {
   };
 
   // Handlers
-  const handleSwitchRole = async (targetRole: Role) => {
-    const targetUser = usersList.find(u => u.role === targetRole) || usersList[0];
-    const targetPegawai = targetUser?.employeeId
-      ? pegawaiList.find(p => p.id === targetUser.employeeId) || null
-      : null;
-
-    if (targetUser) {
-      setCurrentUser(targetUser);
-      setCurrentPegawai(targetPegawai);
-
-      await Storage.addAuditLog({
-        userId: targetUser.id,
-        userName: targetPegawai?.nama || (targetRole === 'ADMIN_SDM' ? 'Admin' : targetUser.username),
-        action: 'SWITCH_ROLE',
-        module: 'AUTH',
-        description: `Beralih peran penguji menjadi ${targetRole}`,
-        status: 'SUCCESS'
-      });
-      await loadData();
-    }
-  };
-
   const handleLogout = async () => {
     if (currentUser) {
       await Storage.addAuditLog({
@@ -276,26 +335,34 @@ function MainAppContent() {
       });
     }
     SessionManager.clearSession();
+    await Storage.keluar();
     setCurrentUser(null);
     setCurrentPegawai(null);
     setSessionTimeoutMessage(null);
-    loadData();
   };
 
-  const handleLoginSuccess = async (user: UserAccount, pegawai: Pegawai | null, rememberMe: boolean = true) => {
-    SessionManager.saveSession(user.id, rememberMe);
-    setCurrentUser(user);
-    setCurrentPegawai(pegawai);
+  const handleLoginSuccess = async (rememberMe: boolean = true) => {
+    SessionManager.saveSession(rememberMe);
     setSessionTimeoutMessage(null);
     setActiveTab('dashboard');
 
+    const akun = await Storage.akunSaya();
+    if (!akun) {
+      await Storage.keluar();
+      SessionManager.clearSession();
+      setSessionTimeoutMessage('Akun Anda tidak aktif atau belum terhubung. Hubungi Admin SDM.');
+      return;
+    }
+
     await Storage.addAuditLog({
-      userId: user.id,
-      userName: pegawai?.nama || (user.role === 'ADMIN_SDM' ? 'Admin' : user.username),
+      userId: akun.id,
+      userName: akun.username,
       action: 'LOGIN',
       module: 'AUTH',
-      description: 'Pengguna berhasil masuk ke dalam portal SIAP SUMSEL',
-      status: 'SUCCESS'
+      description: `Login berhasil ke portal SIAP SUMSEL (Role: ${akun.role})`,
+      status: 'SUCCESS',
+      browser: namaBrowser(),
+      role: akun.role
     });
     await loadData();
 
@@ -305,33 +372,6 @@ function MainAppContent() {
       badge: 'AUTENTIKASI SUKSES',
       type: 'success'
     });
-  };
-
-  const handleChangePasswordSubmit = async (userId: string, oldPass: string, newPass: string): Promise<boolean> => {
-    if (!currentUser) return false;
-
-    if (currentUser.passwordHash !== hashPassword(oldPass) && oldPass !== '1234' && oldPass !== 'admin') {
-      return false;
-    }
-
-    const updatedUser: UserAccount = {
-      ...currentUser,
-      passwordHash: hashPassword(newPass),
-      isFirstLogin: false
-    };
-
-    await Storage.saveUser(updatedUser);
-    await Storage.addAuditLog({
-      userId: currentUser.id,
-      userName: currentPegawai?.nama || currentUser.username,
-      action: 'CHANGE_PASSWORD',
-      module: 'AUTH',
-      description: 'Pengguna berhasil memperbarui password akun',
-      status: 'SUCCESS'
-    });
-    await loadData();
-
-    return true;
   };
 
   const handleSavePegawai = async (pegawai: Pegawai) => {
@@ -361,27 +401,10 @@ function MainAppContent() {
     await loadData();
   };
 
-  const handleResetPassword = async (employeeId: string) => {
-    const userAcc = usersList.find(u => u.employeeId === employeeId);
-    const emp = pegawaiList.find(p => p.id === employeeId);
-    if (userAcc && emp) {
-      const defaultPass = generateDefaultPassword(emp.tanggalLahir, emp.nip);
-      const updatedUser: UserAccount = {
-        ...userAcc,
-        passwordHash: hashPassword(defaultPass),
-        isFirstLogin: true
-      };
-      await Storage.saveUser(updatedUser);
-      await Storage.addAuditLog({
-        userId: currentUser?.id || '',
-        userName: currentPegawai?.nama || 'Admin',
-        action: 'RESET_PASSWORD',
-        module: 'PEGAWAI',
-        description: `Mereset password pegawai ${emp.nama} ke default`,
-        status: 'SUCCESS'
-      });
-      await loadData();
-    }
+  // Reset password kini dikerjakan server (Storage.resetUserPasswordByAdmin di PegawaiView);
+  // di sini cukup memuat ulang data.
+  const handleResetPassword = async (_employeeId: string) => {
+    await loadData();
   };
 
   const handleSaveSubmission = async (submission: PengajuanPelatihan, correctionNote?: string) => {
@@ -509,24 +532,22 @@ function MainAppContent() {
     });
   };
 
-  const handlePasswordChangeSuccess = async (message: string) => {
+  const handlePasswordChangeSuccess = async (_message: string) => {
     setIsChangePasswordModalOpen(false);
     SessionManager.clearSession();
+    await Storage.keluar();
     setCurrentUser(null);
     setCurrentPegawai(null);
     setPasswordChangeSuccessMessage('Silakan login kembali menggunakan password baru Anda.');
-    await loadData();
   };
 
   // If User is NOT authenticated, display full-page Login Gateway
   if (!currentUser) {
     return (
       <LoginPage
-        usersList={usersList}
-        pegawaiList={pegawaiList}
-        onLoginSuccess={(user, pegawai, rememberMe) => {
+        onLoginSuccess={(rememberMe) => {
           setPasswordChangeSuccessMessage(null);
-          handleLoginSuccess(user, pegawai, rememberMe);
+          handleLoginSuccess(rememberMe);
         }}
         sessionTimeoutMessage={sessionTimeoutMessage}
         successMessage={passwordChangeSuccessMessage}
@@ -551,7 +572,11 @@ function MainAppContent() {
   // memindahkan panelnya ke bawah peta). Tombol "Kembali" ada di dalam
   // DashboardTvrissView sendiri, mengambang di pojok kiri atas.
   if (activeTab === 'dashboard_tvriss' && isTabAllowed(activeTab, userRole)) {
-    return <DashboardTvrissView onBack={() => setActiveTab('dashboard')} />;
+    return (
+      <Suspense fallback={<MemuatHalaman />}>
+        <DashboardTvrissView onBack={() => setActiveTab('dashboard')} />
+      </Suspense>
+    );
   }
 
   return (
@@ -562,7 +587,6 @@ function MainAppContent() {
         currentPegawai={currentPegawai}
         activeKepstaRecord={activeKepstaRecord}
         onLogout={handleLogout}
-        onSwitchRole={handleSwitchRole}
         onChangePasswordClick={() => setIsChangePasswordModalOpen(true)}
         onResetData={handleResetDemoData}
       />
@@ -582,10 +606,15 @@ function MainAppContent() {
           pendingVerificationsCount={pendingVerificationsCount}
           pendingApprovalsCount={pendingApprovalsCount}
           pendingCertificatesCount={pendingCertificatesCount}
+          adaHakKatim={adaHakKatim}
+          cutiTerbuka={cutiTerbuka}
+          pendingProsesCutiCount={pengajuanCuti.filter(p => p.status === 'MENUNGGU_ADMIN' || p.status === 'MENUNGGU_TTE').length}
+          pendingKatimCount={pengajuanCuti.filter(p => p.status === 'MENUNGGU_KATIM' && p.employeeId !== currentUser?.employeeId && timKatimSaya.includes(p.tim)).length}
         />
 
         {/* Center Main Viewport */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+          <Suspense fallback={<MemuatHalaman />}>
           {!isTabAllowed(activeTab, userRole) ? (
             /* Access Denied Card */
             <div className="bg-white border border-rose-200 rounded-3xl p-8 sm:p-12 text-center shadow-lg max-w-lg mx-auto my-12 space-y-4">
@@ -618,6 +647,11 @@ function MainAppContent() {
                   currentUser={currentUser}
                   currentPegawai={currentPegawai}
                   activeKepstaRecord={activeKepstaRecord}
+                  cutiPanel={!cutiTerbuka ? null : (() => {
+                    const kepstaNow = userRole === 'KEPALA_STASIUN' || checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai);
+                    const peran = kepstaNow ? 'KEPSTA' : (userRole === 'ADMIN_SDM' || userRole === 'SUPER_ADMIN') ? 'ADMIN' : 'PEGAWAI';
+                    return <CutiBerandaPanel peran={peran} currentPegawai={currentPegawai} pengajuan={pengajuanCuti} saldoBaselines={saldoBaselines} adaHakKatim={adaHakKatim} onNavigate={(tab) => setActiveTab(tab as ActiveTab)} />;
+                  })()}
                   onNavigate={(tab) => setActiveTab(tab as ActiveTab)}
                   onOpenSubmissionDetail={(sub) => setSelectedDetailSubmission(sub)}
                   onNewSubmission={() => {
@@ -706,6 +740,86 @@ function MainAppContent() {
                 />
               )}
 
+              {activeTab === 'pengajuan_cuti' && (
+                <PengajuanCutiView
+                  currentPegawai={currentPegawai}
+                  katimRecords={katimRecords}
+                  libur={liburList}
+                  saldoBaselines={saldoBaselines.filter(b => b.employeeId === currentPegawai?.id)}
+                  pengajuanSaya={pengajuanCuti.filter(p => p.employeeId === currentPegawai?.id)}
+                  onRefreshData={loadData}
+                  onShowSuccess={triggerSuccessNotification}
+                />
+              )}
+
+              {activeTab === 'persetujuan_cuti' && (
+                <PersetujuanCutiKatimView
+                  currentPegawai={currentPegawai}
+                  katimRecords={katimRecords}
+                  pegawaiList={pegawaiList}
+                  pengajuanTim={pengajuanCuti}
+                  libur={liburList}
+                  saldoBaselines={saldoBaselines}
+                  onRefreshData={loadData}
+                  onShowSuccess={triggerSuccessNotification}
+                />
+              )}
+
+              {activeTab === 'kalender_cuti' && (() => {
+                const lihatSemua = userRole === 'ADMIN_SDM' || userRole === 'SUPER_ADMIN' || userRole === 'KEPALA_STASIUN' || checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai);
+                const lihatDetail = lihatSemua || adaHakKatim;
+                const daftarTim = Array.from(new Set(pegawaiList.filter(p => p.aktif !== false).map(p => getTimPegawai(p)))).sort();
+                return (
+                  <KalenderCutiView
+                    pengajuan={lihatSemua ? pengajuanCuti : pengajuanCuti.filter(p => adaHakKatim ? true : p.tim === (currentPegawai ? getTimPegawai(currentPegawai) : ''))}
+                    libur={liburList}
+                    lihatDetail={lihatSemua}
+                    timSaya={currentPegawai ? getTimPegawai(currentPegawai) : undefined}
+                    daftarTim={lihatDetail ? daftarTim : []}
+                  />
+                );
+              })()}
+
+              {activeTab === 'proses_cuti' && (
+                <ProsesCutiAdminView
+                  pengajuan={pengajuanCuti}
+                  pegawaiList={pegawaiList}
+                  saldoBaselines={saldoBaselines}
+                  libur={liburList}
+                  kasubagRecords={kasubagRecords}
+                  activeKepstaRecord={activeKepstaRecord}
+                  adminName={currentPegawai?.nama || 'Admin SDM'}
+                  onRefreshData={loadData}
+                  onShowSuccess={triggerSuccessNotification}
+                />
+              )}
+
+              {activeTab === 'saldo_cuti' && (
+                <SaldoKalenderCutiView
+                  pegawaiList={pegawaiList}
+                  libur={liburList}
+                  saldoBaselines={saldoBaselines}
+                  semuaPengajuan={pengajuanCuti}
+                  adminName={currentPegawai?.nama || 'Admin'}
+                  onRefreshData={loadData}
+                  onShowSuccess={triggerSuccessNotification}
+                  kepstaId={activeKepstaRecord?.employeeId}
+                  kasubagId={kasubagRecords.find(r => r.status === 'AKTIF')?.employeeId}
+                />
+              )}
+
+              {activeTab === 'hak_akses_cuti' && (
+                <HakAksesCutiView
+                  pegawaiList={pegawaiList}
+                  currentUser={currentUser}
+                  currentPegawai={currentPegawai}
+                  katimRecords={katimRecords}
+                  kasubagRecords={kasubagRecords}
+                  onRefreshData={loadData}
+                  onShowSuccess={triggerSuccessNotification}
+                />
+              )}
+
               {activeTab === 'audit_log' && (
                 <AuditLogView logs={auditLogs} currentUser={currentUser} currentPegawai={currentPegawai} />
               )}
@@ -733,6 +847,7 @@ function MainAppContent() {
               )}
             </>
           )}
+          </Suspense>
         </main>
       </div>
 
@@ -742,8 +857,14 @@ function MainAppContent() {
         onClose={() => setSuccessModal(prev => ({ ...prev, isOpen: false }))}
       />
 
-      {/* Voluntary Change Password Overlay Modal (if open for Admin) */}
-      {isChangePasswordModalOpen && currentUser && currentUser.role === 'ADMIN_SDM' ? (
+      {/* Ganti password: WAJIB saat login pertama / setelah reset Admin, atau sukarela dari menu (semua peran) */}
+      {currentUser && (currentUser.mustChangePassword || currentUser.isFirstLogin) ? (
+        <ChangePasswordModal
+          currentUser={currentUser}
+          isMandatory={true}
+          onSuccess={handlePasswordChangeSuccess}
+        />
+      ) : isChangePasswordModalOpen && currentUser ? (
         <ChangePasswordModal
           currentUser={currentUser}
           isMandatory={false}

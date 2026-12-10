@@ -8,6 +8,8 @@ import { Storage, playNotificationSound } from '../lib/storage';
 import { generatePortfolioPDF, generateCertificateSummaryPDF } from '../lib/pdf';
 import { Pagination } from './Pagination';
 import { TvriSumselLogo } from './TvriSumselLogo';
+import { PratinjauBerkas } from './BerkasLink';
+import { bukaBerkas } from '../lib/storage';
 
 interface SertifikatPegawaiViewProps {
   pegawaiList: Pegawai[];
@@ -39,7 +41,7 @@ export const SertifikatPegawaiView: React.FC<SertifikatPegawaiViewProps> = ({
   const handleDownloadCertificate = async (cert: SertifikatPelatihan) => {
     // Jika file asli sudah tersimpan di Supabase Storage, buka/unduh file aslinya
     if (cert.fileUrl && !cert.fileUrl.startsWith('blob:')) {
-      window.open(cert.fileUrl, '_blank');
+      await bukaBerkas(cert.fileUrl);
       return;
     }
 
@@ -792,19 +794,7 @@ export const SertifikatPegawaiView: React.FC<SertifikatPegawaiViewProps> = ({
               </div>
 
               {previewCert.fileUrl && !previewCert.fileUrl.startsWith('blob:') ? (
-                previewCert.fileType === 'image' ? (
-                  <img
-                    src={previewCert.fileUrl}
-                    alt={previewCert.judulPelatihan}
-                    className="w-full max-h-[65vh] object-contain rounded-xl border border-slate-200 bg-slate-50"
-                  />
-                ) : (
-                  <iframe
-                    src={previewCert.fileUrl}
-                    title={previewCert.judulPelatihan}
-                    className="w-full h-[65vh] rounded-xl border border-slate-200 bg-slate-50"
-                  />
-                )
+                <PratinjauBerkas url={previewCert.fileUrl} gambar={previewCert.fileType === 'image'} judul={previewCert.judulPelatihan} />
               ) : (
                 <div className="bg-white rounded-2xl p-6 text-slate-800 border-2 border-slate-200 space-y-5">
                   <div className="flex items-center justify-between border-b-2 border-double border-slate-900 pb-4">

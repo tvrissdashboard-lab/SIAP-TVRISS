@@ -12,7 +12,11 @@ jobs:
     steps:
       - name: Ping Supabase REST endpoint
         run: |
-          curl -s -o /dev/null -w "HTTP Status: %{http_code}\n" \
-          "https://nulisghqdddzklrqwkik.supabase.co/rest/v1/pegawai?select=id&limit=1" \
+          # Sejak migrasi 010 tabel tidak bisa dibaca tanpa login. Ping memanggil fungsi
+          # login dengan isian kosong: menyentuh database, tanpa membuka data apa pun.
+          curl -s -o /dev/null -w "HTTP Status: %{http_code}\n" -X POST \
+          "https://nulisghqdddzklrqwkik.supabase.co/rest/v1/rpc/siap_login" \
           -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-          -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}"
+          -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
+          -H "Content-Type: application/json" \
+          -d '{"p_username":"","p_password":""}'

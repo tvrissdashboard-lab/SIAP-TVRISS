@@ -19,6 +19,12 @@ export interface Pegawai {
   golPangkat: string; // e.g. "IV c / Pembina Utama Muda", "IX", etc.
   statusPegawai: 'PNS' | 'PPPK' | 'KONTRAK' | string;
   unitKerja: string; // e.g. "UNOR UMUM", "UNOR KEUANGAN", "UNOR TEKNIK", etc.
+  /** Tim untuk alur persetujuan cuti (Katim). Kosong = sama dengan unitKerja. */
+  timCuti?: string;
+  /** Tanggal Mulai Tugas (YYYY-MM-DD), diisi SDM. Kosong = dibaca dari NIP bila memungkinkan. */
+  tmt?: string;
+  /** No. HP — terisi otomatis saat pegawai mengajukan cuti. */
+  noHp?: string;
   email: string;
   aktif: boolean;
   createdAt: string;
@@ -30,7 +36,8 @@ export interface UserAccount {
   id: string;
   employeeId: string;
   username: string; // NIP
-  passwordHash: string;
+  /** Tidak pernah dikirim ke browser lagi (disimpan aman di server). */
+  passwordHash?: string;
   role: Role;
   isFirstLogin: boolean;
   mustChangePassword?: boolean;
@@ -130,6 +137,71 @@ export interface SertifikatPelatihan {
   }[];
 }
 
+export type JenisPejabat = 'DEFINITIF' | 'PLH';
+
+/** Hak "Katim" (ketua tim) — menyetujui pengajuan cuti anggota timnya. Boleh banyak yang AKTIF. */
+export interface KatimAccessRecord {
+  id: string;
+  employeeId: string;
+  employeeNama: string;
+  employeeNip: string;
+  employeeJabatan: string;
+  tim: string;
+  jenis: JenisPejabat;
+  status: 'AKTIF' | 'TIDAK_AKTIF';
+  grantedAt: string;
+  grantedBy: string;
+  revokedAt?: string;
+  revokedBy?: string;
+}
+
+/** Hak "Kasubag Tata Usaha" — pejabat pertimbangan di formulir cuti. Hanya 1 yang AKTIF. */
+export interface KasubagAccessRecord {
+  id: string;
+  employeeId: string;
+  employeeNama: string;
+  employeeNip: string;
+  employeeJabatan: string;
+  jenis: JenisPejabat;
+  status: 'AKTIF' | 'TIDAK_AKTIF';
+  grantedAt: string;
+  grantedBy: string;
+  revokedAt?: string;
+  revokedBy?: string;
+}
+
+/** Tim efektif seorang pegawai (timCuti, atau unitKerja bila kosong). */
+export function getTimPegawai(p: Pick<Pegawai, 'timCuti' | 'unitKerja'>): string {
+  return (p.timCuti && p.timCuti.trim()) || p.unitKerja;
+}
+
+/** Daftar tim yang boleh disetujui oleh pegawai ini sebagai Katim (record AKTIF). */
+export function getKatimTimList(
+  employeeId: string | null | undefined,
+  records: KatimAccessRecord[] | null | undefined,
+  pegawai?: Pegawai | null
+): string[] {
+  if (!records || records.length === 0) return [];
+  return records
+    .filter(r => {
+      if (r.status !== 'AKTIF') return false;
+      if (employeeId && (r.employeeId === employeeId || r.employeeNip === employeeId)) return true;
+      return !!pegawai && (pegawai.id === r.employeeId || pegawai.nip === r.employeeNip);
+    })
+    .map(r => r.tim);
+}
+
+/** Apakah pegawai ini memegang hak Kasubag TU yang AKTIF. */
+export function checkHasKasubagPrivilege(
+  employeeId: string | null | undefined,
+  activeRecord: KasubagAccessRecord | null | undefined,
+  pegawai?: Pegawai | null
+): boolean {
+  if (!activeRecord || activeRecord.status !== 'AKTIF') return false;
+  if (employeeId && (activeRecord.employeeId === employeeId || activeRecord.employeeNip === employeeId)) return true;
+  return !!pegawai && (pegawai.id === activeRecord.employeeId || pegawai.nip === activeRecord.employeeNip);
+}
+
 export interface SystemSetting {
   key: string;
   label: string;
@@ -198,3 +270,118 @@ export function checkHasKepalaStasiunPrivilege(
   return false;
 }
 
+
+// ============================================================================
+// FITUR PENGAJUAN CUTI
+// ============================================================================
+export type JenisCuti = 'TAHUNAN' | 'SAKIT' | 'MELAHIRKAN' | 'ALASAN_PENTING' | 'BESAR' | 'CLTN';
+
+export type StatusCuti =
+  | 'MENUNGGU_KATIM'
+  | 'MENUNGGU_ADMIN'
+  | 'MENUNGGU_TTE'
+  | 'SELESAI'
+  | 'DITOLAK'
+  | 'DITANGGUHKAN'
+  | 'DIBATALKAN'
+  | 'PERLU_REVISI';
+
+export interface PengajuanCuti {
+  id: string;
+  /** true = baris ringkas dari kalender tim (jenis/alasan disembunyikan server, jangan dipakai). */
+  ringkas?: boolean;
+  /** APLIKASI = diajukan pegawai lewat SIAP; MANUAL = dicatat Admin untuk cuti yang disetujui di luar aplikasi (migrasi 011). */
+  sumber?: 'APLIKASI' | 'MANUAL';
+  employeeId: string;
+  nama: string;
+  nip: string;
+  jabatan: string;
+  unitKerja: string;
+  tim: string;
+  statusPegawai: string;
+  jenis: JenisCuti;
+  alasan: string;
+  tujuan: string;
+  tanggalMulai: string;   // YYYY-MM-DD
+  tanggalSelesai: string; // YYYY-MM-DD
+  tanggalPotong: string[]; // hari kerja yang dihitung cuti
+  jumlahHari: number;
+  cutiSebelumnya: string;
+  noHp: string;
+  lampiranUrl?: string;
+  lampiranNama?: string;
+  ttdPegawai?: string; // hanya dimuat saat dibutuhkan (detail / cetak)
+  status: StatusCuti;
+  katimId?: string;
+  katimNama?: string;
+  katimNip?: string;
+  katimJabatan?: string;
+  katimJenis?: JenisPejabat;
+  katimAt?: string;
+  katimCatatan?: string;
+  ttdKatim?: string;   // hanya dimuat saat dibutuhkan
+  nomorSurat?: string;
+  tanggalSurat?: string;
+  adminNama?: string;
+  adminAt?: string;
+  catatanAdmin?: string;
+  tteKasubagAt?: string;
+  tteKepsatAt?: string;
+  keputusanKasubag?: string;
+  keputusanKepsta?: string;
+  linkDrive?: string;
+  dikunci?: boolean;
+  kasubagNama?: string;
+  kasubagNip?: string;
+  kasubagPlh?: boolean;
+  kepstaNama?: string;
+  kepstaNip?: string;
+  kepstaPlh?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CutiRiwayat {
+  id: string;
+  pengajuanId: string;
+  aksi: string;
+  oleh: string;
+  peran?: string;
+  catatan?: string;
+  createdAt: string;
+}
+
+export interface LiburNasional {
+  tanggal: string; // YYYY-MM-DD
+  keterangan: string;
+  jenis: 'LIBUR_NASIONAL' | 'CUTI_BERSAMA';
+}
+
+/** Saldo awal / penyesuaian per pegawai per tahun, diinput Admin SDM. */
+export interface SaldoCutiAwal {
+  id: string;
+  employeeId: string;
+  tahun: number;
+  bawaan: number;   // sisa dari tahun sebelumnya yang dibawa ke tahun ini
+  terpakai: number; // cuti tahunan yang sudah terpakai sebelum app ini dipakai
+  tambahan: number; // tambahan manual (mis. bekerja di hari libur/cuti bersama)
+  catatan?: string;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+export interface SaldoCutiLog {
+  id: string;
+  employeeId: string;
+  nama: string;
+  nip: string;
+  tahun: number;
+  bawaanLama: number | null; bawaanBaru: number;
+  terpakaiLama: number | null; terpakaiBaru: number;
+  tambahanLama: number | null; tambahanBaru: number;
+  catatan?: string;
+  alasan?: string;
+  sumber: 'MANUAL' | 'IMPORT';
+  oleh: string;
+  createdAt: string;
+}

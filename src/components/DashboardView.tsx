@@ -15,6 +15,7 @@ interface DashboardViewProps {
   onNavigate: (tab: any) => void;
   onOpenSubmissionDetail: (sub: PengajuanPelatihan) => void;
   onNewSubmission?: () => void;
+  cutiPanel?: React.ReactNode;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -26,7 +27,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   activeKepstaRecord,
   onNavigate,
   onOpenSubmissionDetail,
-  onNewSubmission
+  onNewSubmission,
+  cutiPanel
 }) => {
   const role: Role = currentUser?.role || 'PEGAWAI';
   const isKepsta = checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai) || role === 'KEPALA_STASIUN';
@@ -241,6 +243,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Pegawai-Specific Certificate Overview Widget */}
+      {cutiPanel}
+
       {role === 'PEGAWAI' && (
         <div className="bg-gradient-to-r from-blue-900/10 via-amber-500/10 to-emerald-500/10 border border-blue-200/80 rounded-2xl p-5 sm:p-6 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
