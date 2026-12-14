@@ -75,6 +75,8 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
     timCuti: '',
     tmt: '',
     noHp: '',
+    gelarDepan: '',
+    gelarBelakang: '',
     email: '',
     aktif: true
   });
@@ -200,6 +202,8 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
       timCuti: '',
       tmt: '',
       noHp: '',
+      gelarDepan: '',
+      gelarBelakang: '',
       email: '',
       aktif: true
     });
@@ -219,6 +223,8 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
       timCuti: p.timCuti || '',
       tmt: p.tmt || '',
       noHp: p.noHp || '',
+      gelarDepan: p.gelarDepan || '',
+      gelarBelakang: p.gelarBelakang || '',
       email: p.email,
       aktif: p.aktif
     });
@@ -252,6 +258,8 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
       timCuti: formData.timCuti.trim() || (editingPegawai?.timCuti ? '' : undefined),
       tmt: formData.tmt || (editingPegawai?.tmt ? '' : undefined),
       noHp: formData.noHp.trim() || (editingPegawai?.noHp ? '' : undefined),
+      gelarDepan: formData.gelarDepan.trim() || (editingPegawai?.gelarDepan ? '' : undefined),
+      gelarBelakang: formData.gelarBelakang.trim() || (editingPegawai?.gelarBelakang ? '' : undefined),
       email: formData.email,
       aktif: formData.aktif,
       createdAt: editingPegawai ? editingPegawai.createdAt : new Date().toISOString()
@@ -1203,6 +1211,20 @@ export const PegawaiView: React.FC<PegawaiViewProps> = ({
                 </datalist>
                 <p className="text-[10px] text-slate-400 mt-1">
                   Menentukan Katim mana yang menyetujui cuti pegawai ini. Isi hanya bila satu unit kerja punya lebih dari satu tim (misal Program dan Berita).
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Gelar pendidikan
+                  <span className="text-slate-400 font-normal"> (untuk nama di surat)</span>
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <input value={formData.gelarDepan} onChange={(e) => setFormData({ ...formData, gelarDepan: e.target.value })} placeholder="Gelar depan, mis. Drs." className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium focus:border-blue-600 focus:bg-white focus:outline-none" />
+                  <input value={formData.gelarBelakang} onChange={(e) => setFormData({ ...formData, gelarBelakang: e.target.value })} placeholder="Gelar belakang, mis. S.Si" className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-medium focus:border-blue-600 focus:bg-white focus:outline-none" />
+                </div>
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Tercetak: <span className="font-bold text-slate-600">{[formData.gelarDepan.trim(), formData.nama.trim()].filter(Boolean).join(' ')}{formData.gelarBelakang.trim() ? ', ' + formData.gelarBelakang.trim() : ''}</span>
                 </p>
               </div>
 

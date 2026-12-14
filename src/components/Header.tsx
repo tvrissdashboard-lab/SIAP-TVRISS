@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, User, LogOut, Clock, Key, Building2, ChevronDown, Sparkles, Crown } from 'lucide-react';
+import { ShieldCheck, User, LogOut, Clock, Key, Building2, ChevronDown, Sparkles, Crown, GraduationCap } from 'lucide-react';
 import { UserAccount, Pegawai, Role, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege } from '../types';
 import { TvriSumselLogo } from './TvriSumselLogo';
 import { Dropdown } from './Dropdown';
@@ -11,6 +11,7 @@ interface HeaderProps {
   onLogout: () => void;
   onSwitchRole?: (targetRole: Role) => void;
   onChangePasswordClick: () => void;
+  onGelarClick?: () => void;
   onResetData?: () => void;
 }
 
@@ -19,7 +20,8 @@ export const Header: React.FC<HeaderProps> = ({
   currentPegawai,
   activeKepstaRecord,
   onLogout,
-  onChangePasswordClick
+  onChangePasswordClick,
+  onGelarClick
 }) => {
   const [time, setTime] = useState<string>('');
 
@@ -101,7 +103,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <p className="text-xs font-bold text-white truncate max-w-[140px]">
                         {currentUser?.role === 'ADMIN_SDM'
                           ? 'Admin'
-                          : (currentPegawai?.nama || (currentUser?.role === 'KEPALA_STASIUN' ? 'Kepala Stasiun' : currentUser?.username || 'Pengguna SIAP'))}
+                          : (currentPegawai?.nama || (currentUser?.role === 'KEPALA_STASIUN' ? 'Kepala Stasiun' : currentUser?.role === 'ADMIN_PRODUKSI' ? 'Admin Produksi' : currentUser?.username || 'Pengguna SIAP'))}
                       </p>
                       {isKepsta && <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
                     </div>
@@ -125,12 +127,12 @@ export const Header: React.FC<HeaderProps> = ({
                     <p className="font-bold text-slate-900">
                       {currentUser?.role === 'ADMIN_SDM'
                         ? 'Admin'
-                        : (currentPegawai?.nama || (currentUser?.role === 'KEPALA_STASIUN' ? 'Kepala Stasiun TVRI Sumsel' : 'System Account'))}
+                        : (currentPegawai?.nama || (currentUser?.role === 'KEPALA_STASIUN' ? 'Kepala Stasiun TVRI Sumsel' : currentUser?.role === 'ADMIN_PRODUKSI' ? 'Admin Produksi' : 'System Account'))}
                     </p>
                     <p className="text-slate-500 text-[11px]">
                       {currentUser?.role === 'ADMIN_SDM'
                         ? 'Admin / Verifikator'
-                        : (currentPegawai?.jabatan || (currentUser?.role === 'KEPALA_STASIUN' ? 'Kepala Stasiun LPP TVRI Sumsel' : 'Pengguna Sistem'))}
+                        : (currentPegawai?.jabatan || (currentUser?.role === 'KEPALA_STASIUN' ? 'Kepala Stasiun LPP TVRI Sumsel' : currentUser?.role === 'ADMIN_PRODUKSI' ? 'Pengelola Pengajuan Produksi' : 'Pengguna Sistem'))}
                     </p>
                     <div className="mt-1 flex items-center space-x-1 text-slate-600 text-[11px]">
                       {currentUser?.role === 'ADMIN_SDM' ? (
@@ -151,6 +153,16 @@ export const Header: React.FC<HeaderProps> = ({
                       )}
                     </div>
                   </div>
+
+                  {currentPegawai && onGelarClick && (
+                    <button
+                      onClick={() => { onGelarClick(); close(); }}
+                      className="w-full text-left px-4 py-2.5 flex items-center space-x-2 text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition font-medium"
+                    >
+                      <GraduationCap className="w-4 h-4 text-blue-600" />
+                      <span>Gelar Pendidikan Saya</span>
+                    </button>
+                  )}
 
                   {currentUser?.role === 'ADMIN_SDM' && (
                     <button

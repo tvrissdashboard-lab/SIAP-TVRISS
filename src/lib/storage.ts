@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { demoAktif, demoUrlBerkas } from './demo';
 import {
   Pegawai,
   UserAccount,
@@ -222,6 +223,7 @@ export async function urlBerkas(url?: string | null): Promise<string | null> {
   if (!url) return null;
   const urai = uraiAlamatBerkas(url);
   if (!urai) return url; // blob:, data:, atau alamat lain — pakai apa adanya
+  if (demoAktif()) return demoUrlBerkas(urai.bucket, urai.path);
   const { data, error } = await supabase.storage.from(urai.bucket).createSignedUrl(urai.path, 600);
   if (error || !data?.signedUrl) {
     console.error('[SUPABASE ERROR] Gagal membuat link berkas:', error);
@@ -325,6 +327,8 @@ export const Storage = {
       timCuti: row.tim_cuti || undefined,
       tmt: row.tmt || undefined,
       noHp: row.no_hp || undefined,
+      gelarDepan: row.gelar_depan || undefined,
+      gelarBelakang: row.gelar_belakang || undefined,
       email: row.email,
       aktif: row.aktif ?? true,
       createdAt: row.created_at,
@@ -353,6 +357,9 @@ export const Storage = {
     if (pegawai.tmt !== undefined) dbPayload.tmt = pegawai.tmt || null;
     if (pegawai.noHp !== undefined) dbPayload.no_hp = pegawai.noHp || null;
     if (pegawai.timCuti !== undefined) dbPayload.tim_cuti = pegawai.timCuti || null;
+    // Gelar (migration 022)
+    if (pegawai.gelarDepan !== undefined) dbPayload.gelar_depan = pegawai.gelarDepan || null;
+    if (pegawai.gelarBelakang !== undefined) dbPayload.gelar_belakang = pegawai.gelarBelakang || null;
 
     const { error } = await supabase.from('pegawai').upsert([dbPayload]);
 

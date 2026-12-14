@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { demoAktif, demoFetch } from './demo';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -34,7 +35,18 @@ const penyimpanSesi = {
   }
 };
 
+/**
+ * Mode Demo (Super Admin): permintaan data & berkas dibelokkan ke database tiruan di
+ * browser. Permintaan /auth tetap ke server asli supaya sesi login tidak terganggu.
+ */
+const fetchSiap: typeof fetch = (input, init) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (demoAktif() && url.startsWith(supabaseUrl) && !url.includes('/auth/v1/')) return demoFetch(url, init);
+  return fetch(input, init);
+};
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: fetchSiap },
   auth: {
     persistSession: true,
     autoRefreshToken: true,

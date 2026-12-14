@@ -3,7 +3,7 @@ import { Settings as SettingsIcon, Database, RefreshCw, Download, ShieldCheck, B
 import { UNIT_KERJA_LIST } from '../data/initialData';
 import { UserAccount, Pegawai } from '../types';
 import { Storage } from '../lib/storage';
-import { RilisCutiCard } from './RilisCutiCard';
+import { RilisCutiCard } from './RilisFiturCard';
 
 interface SettingsViewProps {
   currentUser?: UserAccount | null;

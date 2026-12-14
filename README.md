@@ -22,6 +22,8 @@ SIAP adalah portal internal tempat seluruh pegawai TVRI Stasiun Sumatera Selatan
 - PDF formulir resmi "Permintaan dan Pemberian Cuti" dibuat otomatis, termasuk lampiran.
 - Kalender cuti tim, panel ringkasan di beranda, serta pengelolaan saldo dan hari libur oleh Admin.
 - **Catat Cuti Manual**: Admin SDM mencatat cuti yang diajukan di luar aplikasi, dengan status *sudah disetujui* (saldo terpotong) atau *masih menunggu* (saldo dicadangkan, lalu ditandai Disetujui / Tidak Disetujui).
+- **Pengajuan Produksi (T1–T12)**: UM mengisi perencanaan, pengisi acara & TTE, persetujuan 5 pejabat; SIAP membuat Surat Penunjukan, Berita Acara, Kuitansi, Laporan Hasil, dan Realisasi. Lalu proses SIMKEU & berkas gabungan, pemeriksaan Verifikator/Bendahara/PPK dengan coretan langsung di PDF, input nomor SAKTI, bukti pembayaran, arsip otomatis ke Google Drive, rekap bulanan Excel, serta peringatan bentrok jadwal studio/kru dengan Bezetting Harian. Dikelola Admin Produksi, terpisah dari Admin SDM.
+- **Rilis fitur bertanggal** (Cuti, Produksi, dan fitur berikutnya): admin fitur langsung bisa memakai; pengguna lain mulai tanggal rilis; bisa dimajukan, ditunda, atau ditarik kembali tanpa deploy.
 - **Tanggal rilis cuti**: Admin SDM langsung bisa memakai fitur cuti; pegawai lain melihatnya mulai tanggal rilis yang diatur di Pengaturan System (bisa dimajukan/ditunda tanpa deploy).
 - **Kalender Cuti berwarna**: warna per jenis cuti (Tahunan, Sakit, Melahirkan, Alasan Penting, Cuti Besar, CLTN); kuning = masih menunggu persetujuan.
 - Pengaturan hak pejabat cuti (Ketua Tim, Kasubag TU, Kepala Stasiun, termasuk Plh.).
@@ -39,12 +41,16 @@ SIAP adalah portal internal tempat seluruh pegawai TVRI Stasiun Sumatera Selatan
 | **Ketua Tim (Katim)** | Menyetujui atau menolak pengajuan cuti anggota timnya |
 | **Admin SDM** | Mengelola seluruh data, memproses cuti dan pelatihan, mengatur saldo, mereset password |
 | **Kepala Stasiun** | Menyetujui pelatihan dan memantau seluruh data |
+| **Super Admin** | Semua fitur SDM & Produksi, mengelola akun admin, dan **Mode Demo** (uji coba Cuti & Produksi sebagai siapa saja; data demo hanya di browser) |
+| **Admin Produksi** | Mengatur hak peran produksi (UM, Verifikator, Bendahara, Operator SAKTI, PPK), tanggal rilis, dan alamat arsip Google Drive |
 
 ## Teknologi
 
 - **Antarmuka:** React 19, TypeScript, Vite, Tailwind CSS
 - **Basis data & login:** Supabase (PostgreSQL, Supabase Auth, Storage, Row Level Security)
-- **PDF:** pdf-lib (surat cuti), jsPDF (portofolio dan ringkasan)
+- **PDF:** pdf-lib (surat cuti & dokumen produksi), pdf.js (menampilkan & mencoret PDF), jsPDF (portofolio dan ringkasan)
+- **Excel:** ExcelJS (rekap bulanan produksi)
+- **Arsip:** Google Apps Script → Google Drive (`apps-script/ArsipProduksi.gs`)
 - **Hosting:** GitHub Pages
 
 ## Keamanan
@@ -93,6 +99,13 @@ Jalankan berkas di folder `migrations/` **berurutan** lewat Supabase Dashboard �
 | `013_perbaiki_cek_password_lama.sql` | Perbaikan login: server mengenali format password lama, sehingga akun lama bisa masuk lalu otomatis dipindah ke Supabase Auth |
 | `014_sisa_cuti_2026_sesuai_sdm.sql` | Sisa cuti 2026 disamakan dengan rekap SDM (Desember 2026); mulai 1 Januari 2027 otomatis + jatah 12 |
 | `015_tanggal_rilis_cuti.sql` | Tanggal rilis fitur cuti untuk pegawai (awal 12 Des 2026); Admin langsung bisa memakai. Tanggal diubah di Pengaturan System |
+| `016_pengajuan_produksi_tahap_a.sql` | Pengajuan Produksi Tahap A: akun Admin Produksi, tabel & hak peran, TTE pejabat (akun sendiri / password di perangkat UM), bucket privat, tanggal rilis Produksi |
+| `017_pengajuan_produksi_tahap_b.sql` | Pengajuan Produksi Tahap B: ceklis & berkas SIMKEU (T5–T6), berkas gabungan, pemeriksaan Verifikator/Bendahara dengan coretan PDF (T7–T8), kembalikan ke T6/T3 |
+| `018_pengajuan_produksi_tahap_c.sql` | Pengajuan Produksi Tahap C: Input SAKTI (T9), Cek PPK (T10), pembayaran & bukti bayar (T11), link arsip Google Drive (T12), kunci setelan PRODUKSI_* hanya untuk Admin Produksi |
+| `019_pengajuan_produksi_tahap_d.sql` | Pengajuan Produksi Tahap D: simpan hasil cek bentrok bezetting, setelan alamat bezetting; setelan PRODUKSI_* dikelola Admin Produksi |
+| `020_produksi_ppk_program.sql` | Penanda tangan PPK-Program (Katim PP, dipilih UM) & Bendahara bisa melihat pengajuan yang harus ia TTE |
+| `021_akun_super_admin.sql` | Akun `superadmin` (SUPER_ADMIN, melihat semua fitur + Mode Demo); hanya Super Admin yang boleh mengubah akun/peran Super Admin & Admin Produksi |
+| `022_produksi_revisi_rab_pajak_gelar.sql` | Revisi produksi: Live/Rekaman & tanggal siaran, RAB A–D, Treatment, foto geotag wajib, bukti potong pajak, Nomor BKU wajib, peran Produser & Operator Pajak, gelar pendidikan pegawai |
 
 Di Supabase › Authentication › Sign In / Providers, matikan **Allow new users to sign up**. Akun dibuat oleh sistem, bukan oleh pendaftaran mandiri.
 
@@ -117,7 +130,9 @@ src/
     cutiRules.ts       Aturan saldo dan hari cuti (diuji otomatis)
     cutiPdf.ts         Pembuat PDF formulir cuti
     pdf.ts             PDF portofolio dan ringkasan sertifikat
+    produksi*.ts       Data, PDF, dan rekap Excel Pengajuan Produksi
 migrations/            Skrip SQL Supabase (jalankan berurutan)
+apps-script/           Skrip Google Apps Script (arsip produksi ke Drive)
 public/                Logo, kop surat, font PDF
 tests/                 Tes otomatis
 ```

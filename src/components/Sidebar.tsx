@@ -1,16 +1,17 @@
 import React from 'react';
-import { LayoutDashboard, Users, FileText, CheckSquare, History, Settings as SettingsIcon, Award, FileCheck, ShieldCheck, Crown, Key, Sparkles, BarChart3, UserCog, CalendarPlus, ClipboardCheck, Wallet, FileCheck2, CalendarDays } from 'lucide-react';
+import { LayoutDashboard, Users, FileText, CheckSquare, History, Settings as SettingsIcon, Award, FileCheck, ShieldCheck, Crown, Key, Sparkles, BarChart3, UserCog, CalendarPlus, ClipboardCheck, Wallet, FileCheck2, CalendarDays, Clapperboard, Settings2, FlaskConical } from 'lucide-react';
 import { Role, UserAccount, Pegawai, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege } from '../types';
 
-export type ActiveTab = 'dashboard' | 'dashboard_tvriss' | 'pegawai' | 'pengajuan' | 'approval' | 'sertifikat_pelatihan' | 'sertifikat_pegawai' | 'audit_log' | 'settings' | 'hak_akses_kepsta' | 'hak_akses_cuti' | 'pengajuan_cuti' | 'persetujuan_cuti' | 'saldo_cuti' | 'proses_cuti' | 'kalender_cuti' | 'manajemen_password';
+export type ActiveTab = 'dashboard' | 'dashboard_tvriss' | 'pegawai' | 'pengajuan' | 'approval' | 'sertifikat_pelatihan' | 'sertifikat_pegawai' | 'audit_log' | 'settings' | 'hak_akses_kepsta' | 'hak_akses_cuti' | 'pengajuan_cuti' | 'persetujuan_cuti' | 'saldo_cuti' | 'proses_cuti' | 'kalender_cuti' | 'manajemen_password' | 'produksi' | 'produksi_admin' | 'demo';
 
-type MenuGroup = 'MENU_UTAMA' | 'MONITORING' | 'PELATIHAN' | 'CUTI' | 'ADMINISTRASI';
+type MenuGroup = 'MENU_UTAMA' | 'MONITORING' | 'PELATIHAN' | 'CUTI' | 'PRODUKSI' | 'ADMINISTRASI';
 
 const GROUP_LABELS: Record<MenuGroup, string> = {
   MENU_UTAMA: 'Menu Utama',
   MONITORING: 'Monitoring & Informasi',
   PELATIHAN: 'Pelatihan Pegawai',
   CUTI: 'Cuti Pegawai',
+  PRODUKSI: 'Produksi Acara',
   ADMINISTRASI: 'Administrasi',
 };
 
@@ -29,6 +30,13 @@ interface SidebarProps {
   pendingProsesCutiCount?: number;
   /** false = fitur cuti belum dirilis untuk pengguna ini (menu cuti disembunyikan). */
   cutiTerbuka?: boolean;
+  /** Menu Pengajuan Produksi (sudah rilis & pengguna terlibat) */
+  produksiMenu?: boolean;
+  /** Menu Kelola Produksi (Admin Produksi / Super Admin) */
+  produksiAdmin?: boolean;
+  produksiBadge?: number;
+  /** Menu Mode Demo (khusus Super Admin, di luar demo) */
+  demoMenu?: boolean;
   onNewSubmissionClick?: () => void;
 }
 
@@ -45,7 +53,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   adaHakKatim = false,
   pendingKatimCount = 0,
   pendingProsesCutiCount = 0,
-  cutiTerbuka = true
+  cutiTerbuka = true,
+  produksiMenu = false,
+  produksiAdmin = false,
+  produksiBadge = 0,
+  demoMenu = false
 }) => {
   const isKepsta = checkHasKepalaStasiunPrivilege(currentPegawai?.id || currentUser?.employeeId, activeKepstaRecord, currentPegawai) || role === 'KEPALA_STASIUN';
   const isAdmin = (currentUser?.role === 'ADMIN_SDM' || currentUser?.role === 'SUPER_ADMIN' || role === 'ADMIN_SDM' || role === 'SUPER_ADMIN') && !isKepsta;
@@ -157,6 +169,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
       group: 'CUTI',
     },
     {
+      id: 'produksi',
+      label: 'Pengajuan Produksi',
+      icon: Clapperboard,
+      badge: produksiBadge > 0 ? produksiBadge : null,
+      isNew: true,
+      show: produksiMenu,
+      group: 'PRODUKSI',
+    },
+    {
+      id: 'produksi_admin',
+      label: 'Kelola Produksi',
+      icon: Settings2,
+      badge: null,
+      show: produksiAdmin,
+      group: 'PRODUKSI',
+    },
+    {
+      id: 'demo',
+      label: 'Mode Demo',
+      icon: FlaskConical,
+      badge: null,
+      show: demoMenu,
+      group: 'ADMINISTRASI',
+    },
+    {
       id: 'pegawai',
       label: isKepsta ? 'Monitoring Data Pegawai' : 'Data Pegawai TVRI',
       icon: Users,
@@ -206,7 +243,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   ];
 
-  const groupOrder: MenuGroup[] = ['MENU_UTAMA', 'MONITORING', 'PELATIHAN', 'CUTI', 'ADMINISTRASI'];
+  const groupOrder: MenuGroup[] = ['MENU_UTAMA', 'MONITORING', 'PELATIHAN', 'CUTI', 'PRODUKSI', 'ADMINISTRASI'];
+  // Akun Admin Produksi hanya melihat menu produksi (+ Dashboard TVRI Sumsel)
+  const khususProduksi = currentUser?.role === 'ADMIN_PRODUKSI';
 
   return (
     <aside className="w-full md:w-64 bg-white border-r border-slate-200/80 shrink-0 flex flex-col justify-between py-5 shadow-sm">
@@ -214,7 +253,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Navigation Sections */}
         <div className="px-3 space-y-4">
           {groupOrder.map((groupKey) => {
-            const itemsInGroup = menuItems.filter(item => item.group === groupKey && item.show);
+            const itemsInGroup = menuItems.filter(item => item.group === groupKey && item.show && (!khususProduksi || item.group === 'PRODUKSI' || item.id === 'dashboard_tvriss'));
             if (itemsInGroup.length === 0) return null;
 
             return (

@@ -5,10 +5,14 @@ import {
 import { Storage, namaBrowser } from './lib/storage';
 import { SessionManager } from './lib/session';
 import { supabase } from './lib/supabase';
+import { demoAktif, onDemoBerubah, personaDemo, keluarDemo } from './lib/demo';
+import { DemoBar } from './components/DemoBar';
+import { GelarSayaModal } from './components/GelarSayaModal';
 
 import { Header } from './components/Header';
 import { Sidebar, ActiveTab } from './components/Sidebar';
 import { DashboardView } from './components/DashboardView';
+const DemoView = lazy(() => import('./components/DemoView').then(m => ({ default: m.DemoView })));
 const PegawaiView = lazy(() => import('./components/PegawaiView').then(m => ({ default: m.PegawaiView })));
 const PengajuanView = lazy(() => import('./components/PengajuanView').then(m => ({ default: m.PengajuanView })));
 const ApprovalView = lazy(() => import('./components/ApprovalView').then(m => ({ default: m.ApprovalView })));
@@ -24,9 +28,12 @@ const SaldoKalenderCutiView = lazy(() => import('./components/SaldoKalenderCutiV
 const KalenderCutiView = lazy(() => import('./components/KalenderCutiView').then(m => ({ default: m.KalenderCutiView })));
 import { CutiBerandaPanel } from './components/CutiBerandaPanel';
 import { hariIniISO } from './lib/cutiRules';
+import { DataProduksi, RingkasProduksi } from './lib/produksi';
 const ProsesCutiAdminView = lazy(() => import('./components/ProsesCutiAdminView').then(m => ({ default: m.ProsesCutiAdminView })));
 import { NewFeatureBanner } from './components/NewFeatureBanner';
 const DashboardTvrissView = lazy(() => import('./components/DashboardTvrissView').then(m => ({ default: m.DashboardTvrissView })));
+const ProduksiView = lazy(() => import('./components/produksi/ProduksiView').then(m => ({ default: m.ProduksiView })));
+const KelolaProduksiView = lazy(() => import('./components/produksi/KelolaProduksiView').then(m => ({ default: m.KelolaProduksiView })));
 const ManajemenPasswordView = lazy(() => import('./components/ManajemenPasswordView').then(m => ({ default: m.ManajemenPasswordView })));
 import { LoginPage } from './components/LoginPage';
 
@@ -51,6 +58,9 @@ const MemuatHalaman: React.FC = () => (
 function MainAppContent() {
   const { closeAllDropdowns } = useDropdownContext();
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  // Kunci render ulang halaman saat persona demo berganti (state halaman lama dibuang)
+  const [demoKunci, setDemoKunci] = useState('asli');
+  const [gelarBuka, setGelarBuka] = useState(false);
 
   // Auto close dropdowns when activeTab changes
   useEffect(() => {
@@ -74,6 +84,10 @@ function MainAppContent() {
   const [cutiTick, setCutiTick] = useState(0);
   /** Tanggal rilis fitur cuti untuk non-Admin (YYYY-MM-DD). undefined = belum dimuat, null = tidak diatur (langsung tampil). */
   const [cutiRilis, setCutiRilis] = useState<string | null | undefined>(undefined);
+  /** Pengajuan Produksi: ringkasan peran saya & tanggal rilis (dimuat ulang tiap sinkron 30 detik) */
+  const [ringkasProduksi, setRingkasProduksi] = useState<RingkasProduksi | null>(null);
+  const [produksiRilis, setProduksiRilis] = useState<string | null>(null);
+  const [produksiTick, setProduksiTick] = useState(0);
 
   // Auth State
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
@@ -156,10 +170,28 @@ function MainAppContent() {
     setCurrentUser(akun);
   };
 
+  // Pengajuan Produksi: ringkasan & tanggal rilis (ikut sinkron 30 detik lewat cutiTick)
+  useEffect(() => {
+    if (!currentUser) { setRingkasProduksi(null); return; }
+    let batal = false;
+    Promise.all([DataProduksi.ringkasSaya(), Storage.getAppSetting('PRODUKSI_RILIS')]).then(([r, rilis]) => {
+      if (batal) return;
+      setRingkasProduksi(r);
+      setProduksiRilis(rilis && rilis.trim() ? rilis.trim() : null);
+    });
+    return () => { batal = true; };
+  }, [currentUser?.id, cutiTick, produksiTick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Akun Admin Produksi tidak punya Dashboard SDM: arahkan ke Kelola Produksi
+  useEffect(() => {
+    if (currentUser?.role === 'ADMIN_PRODUKSI' && activeTab !== 'produksi_admin' && activeTab !== 'produksi' && activeTab !== 'dashboard_tvriss') setActiveTab('produksi_admin');
+  }, [currentUser?.role, activeTab]);
+
   // Bila sesi Supabase berakhir (logout di tab lain, token dicabut Admin), kembali ke halaman login.
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
+        if (demoAktif()) keluarDemo();
         setCurrentUser(null);
         setCurrentPegawai(null);
       }
@@ -170,6 +202,17 @@ function MainAppContent() {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Mode Demo (Super Admin): saat demo dimulai / persona diganti / keluar demo,
+  // muat ulang semua data dari sumber yang sedang aktif (tiruan atau asli).
+  useEffect(() => onDemoBerubah(() => {
+    const p = personaDemo();
+    loadData().then(() => {
+      setDemoKunci(p ? p.id : 'asli');
+      setCutiTick(t => t + 1); setProduksiTick(t => t + 1);
+      setActiveTab((p ? p.tab : 'demo') as ActiveTab);
+    });
+  }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-sync: tarik ulang data dari server secara berkala + saat tab kembali aktif,
   // supaya perubahan yang dibuat pengguna lain (mis. pengajuan baru dari Pegawai,
@@ -297,9 +340,18 @@ function MainAppContent() {
   const cutiTerbuka = adminCuti || (cutiRilis !== undefined && (cutiRilis === null || hariIniISO() >= cutiRilis));
   const TAB_CUTI: ActiveTab[] = ['pengajuan_cuti', 'persetujuan_cuti', 'kalender_cuti', 'proses_cuti', 'saldo_cuti'];
 
+  // Rilis Pengajuan Produksi: Admin Produksi/Super Admin selalu; lainnya mulai tanggal rilis & bila terlibat
+  const adminProduksi = !!ringkasProduksi?.admin;
+  const produksiTerbuka = adminProduksi || (!!produksiRilis && /^\d{4}-\d{2}-\d{2}$/.test(produksiRilis) && hariIniISO() >= produksiRilis);
+  const produksiMenu = produksiTerbuka && !!ringkasProduksi &&
+    (ringkasProduksi.admin || ringkasProduksi.peran.length > 0 || ringkasProduksi.lihatSemua || ringkasProduksi.terlihat > 0);
+
   // Role permissions & Special Privilege Access checker
   const isTabAllowed = (tab: ActiveTab, role?: Role) => {
     if (!role) return false;
+    if (tab === 'produksi') return produksiMenu;
+    if (tab === 'produksi_admin') return adminProduksi;
+    if (role === 'ADMIN_PRODUKSI') return tab === 'dashboard_tvriss';
     if (role === 'SUPER_ADMIN' || role === 'ADMIN_SDM') return true;
     if (TAB_CUTI.includes(tab) && !cutiTerbuka) return false;
     if (tab === 'pengajuan_cuti') return role === 'PEGAWAI';
@@ -354,6 +406,7 @@ function MainAppContent() {
       return;
     }
 
+    if (akun.role === 'ADMIN_PRODUKSI') setActiveTab('produksi_admin');
     await Storage.addAuditLog({
       userId: akun.id,
       userName: akun.username,
@@ -588,8 +641,10 @@ function MainAppContent() {
         activeKepstaRecord={activeKepstaRecord}
         onLogout={handleLogout}
         onChangePasswordClick={() => setIsChangePasswordModalOpen(true)}
+        onGelarClick={() => setGelarBuka(true)}
         onResetData={handleResetDemoData}
       />
+      {gelarBuka && currentPegawai && <GelarSayaModal pegawai={currentPegawai} onTutup={() => setGelarBuka(false)} onTersimpan={() => { loadData(); }} />}
 
       <NewFeatureBanner />
 
@@ -608,14 +663,20 @@ function MainAppContent() {
           pendingCertificatesCount={pendingCertificatesCount}
           adaHakKatim={adaHakKatim}
           cutiTerbuka={cutiTerbuka}
+          produksiMenu={produksiMenu}
+          produksiAdmin={adminProduksi}
+          produksiBadge={(ringkasProduksi?.perluSetuju || 0) + (ringkasProduksi?.perluPeriksa || 0)}
+          demoMenu={userRole === 'SUPER_ADMIN' && !demoAktif()}
           pendingProsesCutiCount={pengajuanCuti.filter(p => p.status === 'MENUNGGU_ADMIN' || p.status === 'MENUNGGU_TTE').length}
           pendingKatimCount={pengajuanCuti.filter(p => p.status === 'MENUNGGU_KATIM' && p.employeeId !== currentUser?.employeeId && timKatimSaya.includes(p.tim)).length}
         />
 
         {/* Center Main Viewport */}
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
-          <Suspense fallback={<MemuatHalaman />}>
-          {!isTabAllowed(activeTab, userRole) ? (
+          <Suspense key={demoKunci} fallback={<MemuatHalaman />}>
+          {(activeTab === 'produksi' || activeTab === 'produksi_admin') && ringkasProduksi === null ? (
+            <MemuatHalaman />
+          ) : !isTabAllowed(activeTab, userRole) ? (
             /* Access Denied Card */
             <div className="bg-white border border-rose-200 rounded-3xl p-8 sm:p-12 text-center shadow-lg max-w-lg mx-auto my-12 space-y-4">
               <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto ring-8 ring-rose-50">
@@ -763,6 +824,20 @@ function MainAppContent() {
                   onRefreshData={loadData}
                   onShowSuccess={triggerSuccessNotification}
                 />
+              )}
+
+              {activeTab === 'produksi' && isTabAllowed('produksi', userRole) && (
+                <ProduksiView currentPegawai={currentPegawai} namaPengguna={currentPegawai?.nama || (currentUser?.role === 'ADMIN_PRODUKSI' ? 'Admin Produksi' : currentUser?.username || 'Pengguna')}
+                  ringkas={ringkasProduksi} pegawaiList={pegawaiList} katimRecords={katimRecords}
+                  onShowSuccess={triggerSuccessNotification} onRingkasBerubah={() => setProduksiTick(t => t + 1)} />
+              )}
+
+              {activeTab === 'demo' && userRole === 'SUPER_ADMIN' && !demoAktif() && <DemoView />}
+
+              {activeTab === 'produksi_admin' && isTabAllowed('produksi_admin', userRole) && (
+                <KelolaProduksiView currentPegawai={currentPegawai} namaPengguna={currentPegawai?.nama || (currentUser?.role === 'ADMIN_PRODUKSI' ? 'Admin Produksi' : currentUser?.username || 'Admin')}
+                  ringkas={ringkasProduksi} pegawaiList={pegawaiList} katimRecords={katimRecords}
+                  onShowSuccess={triggerSuccessNotification} onRingkasBerubah={() => setProduksiTick(t => t + 1)} />
               )}
 
               {activeTab === 'kalender_cuti' && (() => {
@@ -1023,6 +1098,7 @@ export default function App() {
   return (
     <DropdownProvider>
       <MainAppContent />
+      <DemoBar />
     </DropdownProvider>
   );
 }

@@ -1,4 +1,4 @@
-export type Role = 'PEGAWAI' | 'ADMIN_SDM' | 'SUPER_ADMIN' | 'KEPALA_STASIUN';
+export type Role = 'PEGAWAI' | 'ADMIN_SDM' | 'SUPER_ADMIN' | 'KEPALA_STASIUN' | 'ADMIN_PRODUKSI';
 
 export type SubmissionStatus = 
   | 'DRAFT' 
@@ -25,6 +25,9 @@ export interface Pegawai {
   tmt?: string;
   /** No. HP — terisi otomatis saat pegawai mengajukan cuti. */
   noHp?: string;
+  /** Gelar pendidikan untuk nama di surat, mis. gelarDepan 'Drs.', gelarBelakang 'S.Si' */
+  gelarDepan?: string;
+  gelarBelakang?: string;
   email: string;
   aktif: boolean;
   createdAt: string;
