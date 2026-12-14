@@ -6,6 +6,7 @@ import { Pegawai, KatimAccessRecord } from '../../types';
 import { DataProduksi, AksesProduksi, PeranProduksi, LABEL_PERAN, RingkasProduksi } from '../../lib/produksi';
 import { RilisFiturCard } from '../RilisFiturCard';
 import { ProduksiView } from './ProduksiView';
+import { DashboardProduksi } from './DashboardProduksi';
 
 type OnShow = (d: { title: string; message?: string; badge?: string; type?: 'success' | 'approval' | 'info' }) => void;
 const inputCls = 'w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm';
@@ -22,7 +23,7 @@ export const KelolaProduksiView: React.FC<{
   onRingkasBerubah: () => void;
 }> = (props) => {
   const { namaPengguna, pegawaiList, onShowSuccess } = props;
-  const [tab, setTab] = useState<'peran' | 'pantau' | 'arsip' | 'rilis'>('peran');
+  const [tab, setTab] = useState<'dasbor' | 'peran' | 'pantau' | 'arsip' | 'rilis'>('dasbor');
   const [akses, setAkses] = useState<AksesProduksi[]>([]);
   const [peg, setPeg] = useState('');
   const [peran, setPeran] = useState<PeranProduksi>('UM');
@@ -54,8 +55,8 @@ export const KelolaProduksiView: React.FC<{
         <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2"><Settings2 className="w-5 h-5 text-blue-800" />Kelola Produksi</h2>
         <p className="text-xs text-slate-500">Khusus Admin Produksi & Super Admin. Admin SDM tidak bisa melihat halaman ini.</p>
       </div>
-      <div className="flex gap-2">
-        {([['peran', 'Hak peran'], ['pantau', 'Pantau semua pengajuan'], ['arsip', 'Arsip & Bezetting'], ['rilis', 'Rilis fitur']] as const).map(([k, l]) => (
+      <div className="flex flex-wrap gap-2">
+        {([['dasbor', 'Dashboard'], ['peran', 'Hak peran'], ['pantau', 'Pantau semua pengajuan'], ['arsip', 'Arsip & Bezetting'], ['rilis', 'Rilis fitur']] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`text-xs font-bold rounded-lg px-3 py-1.5 cursor-pointer ${tab === k ? 'bg-blue-900 text-white' : 'text-slate-600 bg-white border border-slate-200 hover:bg-slate-50'}`}>{l}</button>
         ))}
       </div>
@@ -89,6 +90,7 @@ export const KelolaProduksiView: React.FC<{
         </div>
       )}
 
+      {tab === 'dasbor' && <DashboardProduksi onBukaPantau={() => setTab('pantau')} />}
       {tab === 'pantau' && <ProduksiView {...props} modeSemua />}
 
       {tab === 'arsip' && <div className="space-y-4"><ArsipDriveCard namaPengguna={namaPengguna} onShowSuccess={onShowSuccess} /><BezettingCard namaPengguna={namaPengguna} onShowSuccess={onShowSuccess} /></div>}

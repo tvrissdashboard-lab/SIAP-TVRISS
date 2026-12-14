@@ -42,3 +42,11 @@ Sandra (UM) · Rita (Produser) · Eko (Katim Berita) · Ria (Katim Program) · Y
 - **Tanggal produksi & tanggal siaran cukup dipilih 1x.** Tanggal langsung tercatat, tanpa tombol "+ Tambah". Kalau produksinya lebih dari 1 hari, pilih tanggal berikutnya lagi.
 - Nama demo: UM = **Sandra**, Operator Pajak = **Yeni** (berbeda dari Yeni Katim KMB).
 - Tidak ada SQL baru.
+
+## Tambahan 14 Des (sore) — Dashboard Produksi
+Menu **Kelola Produksi → tab Dashboard** (tab pertama), untuk Admin Produksi & Super Admin:
+- Kotak angka: total pengajuan, sedang diproses, selesai (dibayar), pajak belum diproses, nilai RAB diajukan, nilai sudah dibayar.
+- Grafik "Yang sedang diproses ada di tahap mana?" (T1 → T11).
+- Grafik pengajuan per bulan produksi (selesai vs sedang diproses) dan per tim (Program/Berita/KMB).
+- Tabel pengajuan yang sedang berjalan, diurutkan dari yang paling lama tidak ada perubahan (≥ 7 hari ditandai merah).
+- Pilihan tahun produksi. Tidak ada SQL baru.
