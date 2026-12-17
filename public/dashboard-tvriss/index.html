@@ -623,6 +623,15 @@ body{height:100%;position:relative;overflow:hidden;font-family:&#x27;Inter&#x27;
 @keyframes prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 #pn{font:500 10px &#x27;IBM Plex Mono&#x27;,monospace;color:var(--faint);min-width:11em;text-align:right}
 .em{margin:auto;text-align:center;color:var(--faint)}
+.nav{display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap}
+.nav button,.nav input{font:600 12px &#x27;Inter&#x27;,sans-serif;color:var(--el);background:var(--chip);border:1px solid var(--bd);border-radius:10px;height:30px;cursor:pointer}
+.nav button{min-width:30px;padding:0 9px}.nav button:hover{filter:brightness(1.1)}
+.nav input{padding:0 8px;color:var(--tx);color-scheme:light dark;min-width:9.5em}
+.nav .tdy{background:var(--el);color:#fff;border-color:transparent;display:none}
+.nav.lain .tdy{display:inline-block}
+.nav .lbl{font:600 10px &#x27;IBM Plex Mono&#x27;,monospace;letter-spacing:.08em;color:var(--am);display:none}
+.nav.lain .lbl{display:inline}
+#pages.muat{opacity:.45;transition:opacity .2s}
 html.embed body{background:transparent}
 html.embed #stage{width:100%;height:100%;left:0!important;top:0!important;transform:none!important;padding:14px 10px 14px 14px}
 html.embed #panel{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;gap:14px}
@@ -630,7 +639,7 @@ html.embed .hd{background:var(--card);border:1px solid var(--bd);border-radius:2
 html.embed .ft{padding:0 12px}
 &lt;/style&gt;&lt;/head&gt;&lt;body&gt;
 &lt;div id=&quot;stage&quot;&gt;&lt;section id=&quot;panel&quot;&gt;
-&lt;div class=&quot;hd&quot;&gt;&lt;div&gt;&lt;small&gt;BEZETTING HARIAN · PRODUKSI &amp;amp; PENYIARAN&lt;/small&gt;&lt;h1 id=&quot;hr&quot;&gt;—&lt;span id=&quot;tg&quot;&gt;&lt;/span&gt;&lt;/h1&gt;&lt;/div&gt;&lt;div class=&quot;clk&quot;&gt;&lt;span id=&quot;ck&quot;&gt;--:--:--&lt;/span&gt;&lt;i id=&quot;src&quot;&gt;DATA CONTOH&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;hd&quot;&gt;&lt;div&gt;&lt;small&gt;BEZETTING HARIAN · PRODUKSI &amp;amp; PENYIARAN&lt;/small&gt;&lt;h1 id=&quot;hr&quot;&gt;—&lt;span id=&quot;tg&quot;&gt;&lt;/span&gt;&lt;/h1&gt;&lt;div class=&quot;nav&quot; id=&quot;nav&quot;&gt;&lt;button id=&quot;nvP&quot; title=&quot;Hari sebelumnya&quot; aria-label=&quot;Hari sebelumnya&quot;&gt;‹&lt;/button&gt;&lt;input type=&quot;date&quot; id=&quot;nvD&quot; title=&quot;Pilih tanggal bezetting&quot; aria-label=&quot;Pilih tanggal bezetting&quot;&gt;&lt;button id=&quot;nvN&quot; title=&quot;Hari berikutnya&quot; aria-label=&quot;Hari berikutnya&quot;&gt;›&lt;/button&gt;&lt;button id=&quot;nvT&quot; class=&quot;tdy&quot; title=&quot;Kembali ke bezetting hari ini&quot;&gt;Hari ini&lt;/button&gt;&lt;span class=&quot;lbl&quot;&gt;TANGGAL LAIN&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;clk&quot;&gt;&lt;span id=&quot;ck&quot;&gt;--:--:--&lt;/span&gt;&lt;i id=&quot;src&quot;&gt;DATA CONTOH&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;div id=&quot;pages&quot;&gt;&lt;/div&gt;
 &lt;div class=&quot;ft&quot;&gt;&lt;div id=&quot;dots&quot;&gt;&lt;/div&gt;&lt;div id=&quot;pn&quot;&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;/section&gt;&lt;/div&gt;
@@ -663,7 +672,7 @@ function build(){
    {t:&#x27;Transmisi Daerah&#x27;,h:txh},
    {t:&#x27;Petugas Shift 2 · 08.00–16.00&#x27;,h:card(&#x27;Program&#x27;,d.s2prog.map(x=&gt;row(...x)).join(&#x27;&#x27;))+card(&#x27;Teknik&#x27;,d.s2tek.map(x=&gt;row(...x)).join(&#x27;&#x27;))+card(&#x27;Berita&#x27;+(d.s2ber.pj?&#x27; · PJ &#x27;+esc(d.s2ber.pj):&#x27;&#x27;),lip)}
   ].filter(p=&gt;p.h&amp;&amp;p.h.trim());
-  if(!pages.length)pages=[{t:&#x27;Bezetting&#x27;,h:&#x27;&lt;div class=&quot;em&quot;&gt;Belum ada data bezetting untuk hari ini&lt;/div&gt;&#x27;}];
+  if(!pages.length)pages=[{t:&#x27;Bezetting&#x27;,h:&#x27;&lt;div class=&quot;em&quot;&gt;&#x27;+(typeof pilih!==&#x27;undefined&#x27;&amp;&amp;pilih?&#x27;Belum ada data bezetting untuk tanggal ini&#x27;:&#x27;Belum ada data bezetting untuk hari ini&#x27;)+&#x27;&lt;/div&gt;&#x27;}];
   $(&#x27;#pages&#x27;).innerHTML=pages.map((p,i)=&gt;`&lt;div class=&quot;page&quot; id=&quot;pg${i}&quot;&gt;&lt;div class=&quot;pt&quot;&gt;${p.t}&lt;/div&gt;${p.h}&lt;/div&gt;`).join(&#x27;&#x27;);
   $(&#x27;#dots&#x27;).innerHTML=pages.map((_,i)=&gt;`&lt;button aria-label=&quot;Halaman ${i+1}&quot; onclick=&quot;show(${i})&quot;&gt;&lt;/button&gt;`).join(&#x27;&#x27;);
   fitAll();status();show(0);
@@ -689,22 +698,50 @@ function status(){
     else if(!nxt){nxt=true;e.classList.add(&#x27;next&#x27;);st.textContent=&#x27;BERIKUTNYA&#x27;}
   });
 }
-function tick(){const n=new Date();if(n.getDate()!==lastDate){lastDate=n.getDate();load()}$(&#x27;#ck&#x27;).textContent=[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=&gt;String(x).padStart(2,&#x27;0&#x27;)).join(&#x27;:&#x27;);if(n.getSeconds()%20===0)status()}
+function tick(){const n=new Date();if(n.getDate()!==lastDate){lastDate=n.getDate();if(!pilih){Object.keys(cache).forEach(x=&gt;delete cache[x]);navUi();load(true)}else navUi()}$(&#x27;#ck&#x27;).textContent=[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=&gt;String(x).padStart(2,&#x27;0&#x27;)).join(&#x27;:&#x27;);if(n.getSeconds()%20===0)status()}
 function scale(){const w=document.body.clientWidth,h=document.body.clientHeight,s=Math.min(w/540,h/1080),st=$(&#x27;#stage&#x27;);st.style.transform=`scale(${s})`;st.style.left=(w-540*s)/2+&#x27;px&#x27;;st.style.top=(h-1080*s)/2+&#x27;px&#x27;}
 addEventListener(&#x27;resize&#x27;,scale);
-addEventListener(&#x27;keydown&#x27;,e=&gt;{if(e.key===&#x27;ArrowRight&#x27;&amp;&amp;di&lt;DATA.length-1){di++;build()}if(e.key===&#x27;ArrowLeft&#x27;&amp;&amp;di&gt;0){di--;build()}});
+addEventListener(&#x27;keydown&#x27;,e=&gt;{if(e.target&amp;&amp;e.target.tagName===&#x27;INPUT&#x27;)return;if(API){if(e.key===&#x27;ArrowRight&#x27;)geser(1);if(e.key===&#x27;ArrowLeft&#x27;)geser(-1);return}if(e.key===&#x27;ArrowRight&#x27;&amp;&amp;di&lt;DATA.length-1){di++;build()}if(e.key===&#x27;ArrowLeft&#x27;&amp;&amp;di&gt;0){di--;build()}});
 const API=(()=&gt;{try{return parent.BEZ_API_URL||&#x27;&#x27;}catch(e){return &#x27;&#x27;}})()||window.BEZ_API_URL||&#x27;&#x27;;
 const emptyDay=()=&gt;{const n=new Date();return{hari:[&#x27;Minggu&#x27;,&#x27;Senin&#x27;,&#x27;Selasa&#x27;,&#x27;Rabu&#x27;,&#x27;Kamis&#x27;,&#x27;Jumat&#x27;,&#x27;Sabtu&#x27;][n.getDay()],tgl:n.getDate(),thn:n.getFullYear(),bln:n.getMonth(),ops:[],tx:[],red:[],ai:[],flyer:[],kmb1:[],kmb2:[],s2prog:[],s2tek:[],s2ber:{pj:&#x27;&#x27;,lip:[]},progs:[]}};
 let lastSig=&#x27;&#x27;,lastDate=new Date().getDate();
-async function load(){
+/* Pilihan tanggal hanya tersimpan di halaman ini (tidak disimpan ke server/browser):
+   setiap pegawai bebas melihat tanggal lain tanpa mengubah tampilan pegawai lain,
+   dan setiap kali web dimuat ulang otomatis kembali ke bezetting HARI INI. */
+let pilih=null,minta=0;const cache={};
+const ymd=d=&gt;d.getFullYear()+&#x27;-&#x27;+String(d.getMonth()+1).padStart(2,&#x27;0&#x27;)+&#x27;-&#x27;+String(d.getDate()).padStart(2,&#x27;0&#x27;);
+const hariIni=()=&gt;ymd(new Date());
+function dayKosong(k){const [y,m,t]=k.split(&#x27;-&#x27;).map(Number),d=new Date(y,m-1,t);return{hari:[&#x27;Minggu&#x27;,&#x27;Senin&#x27;,&#x27;Selasa&#x27;,&#x27;Rabu&#x27;,&#x27;Kamis&#x27;,&#x27;Jumat&#x27;,&#x27;Sabtu&#x27;][d.getDay()],tgl:t,thn:y,bln:m-1,bulan:[&#x27;Januari&#x27;,&#x27;Februari&#x27;,&#x27;Maret&#x27;,&#x27;April&#x27;,&#x27;Mei&#x27;,&#x27;Juni&#x27;,&#x27;Juli&#x27;,&#x27;Agustus&#x27;,&#x27;September&#x27;,&#x27;Oktober&#x27;,&#x27;November&#x27;,&#x27;Desember&#x27;][m-1]+&#x27; &#x27;+y,ops:[],tx:[],red:[],ai:[],flyer:[],kmb1:[],kmb2:[],s2prog:[],s2tek:[],s2ber:{pj:&#x27;&#x27;,lip:[]},progs:[]}}
+function navUi(){const k=pilih||hariIni();$(&#x27;#nvD&#x27;).value=k;$(&#x27;#nav&#x27;).classList.toggle(&#x27;lain&#x27;,!!pilih&amp;&amp;pilih!==hariIni())}
+function setTanggal(k){if(!k||!/^\d{4}-\d{2}-\d{2}$/.test(k))return;pilih=(k===hariIni())?null:k;navUi();load(true)}
+function geser(n){const [y,m,t]=(pilih||hariIni()).split(&#x27;-&#x27;).map(Number);setTanggal(ymd(new Date(y,m-1,t+n)))}
+async function load(segera){
   if(!API)return;
+  const k=pilih||hariIni(),no=++minta,lain=!!pilih;
+  if(segera){if(cache[k]){tampil(k,cache[k])}else{$(&#x27;#pages&#x27;).classList.add(&#x27;muat&#x27;);$(&#x27;#src&#x27;).textContent=&#x27;MEMUAT…&#x27;}}
   try{
-    const r=await fetch(API+(API.includes(&#x27;?&#x27;)?&#x27;&amp;&#x27;:&#x27;?&#x27;)+&#x27;action=bezetting_data&amp;_=&#x27;+Date.now()),j=await r.json();
-    const day=j.ok?j.day:emptyDay(),sig=JSON.stringify(day);
-    $(&#x27;#src&#x27;).textContent=j.ok?&#x27;LIVE · SPREADSHEET&#x27;:&#x27;BELUM ADA DATA HARI INI&#x27;;
-    if(sig!==lastSig){lastSig=sig;DATA=[day];di=0;build()}
-  }catch(e){$(&#x27;#src&#x27;).textContent=&#x27;OFFLINE · DATA TERAKHIR&#x27;}
+    let url=API+(API.includes(&#x27;?&#x27;)?&#x27;&amp;&#x27;:&#x27;?&#x27;)+&#x27;action=bezetting_data&amp;_=&#x27;+Date.now();
+    if(lain){const [y,m,t]=k.split(&#x27;-&#x27;);url+=&#x27;&amp;tgl=&#x27;+(+t)+&#x27;&amp;bln=&#x27;+(+m)+&#x27;&amp;thn=&#x27;+y}
+    const r=await fetch(url),j=await r.json();
+    if(no!==minta)return;
+    let hasil;
+    if(j.ok){const d=j.day,[y,m,t]=k.split(&#x27;-&#x27;).map(Number);
+      /* jaga-jaga: bila Apps Script versi lama mengabaikan tanggal, jangan tampilkan data hari lain */
+      hasil=(lain&amp;&amp;(d.tgl!==t||(d.bln!=null&amp;&amp;d.bln!==m-1)||(d.thn!=null&amp;&amp;d.thn!==y)))?{ok:false,day:dayKosong(k)}:{ok:true,day:d}}
+    else hasil={ok:false,day:dayKosong(k)};
+    cache[k]=hasil;tampil(k,hasil);
+  }catch(e){if(no===minta){$(&#x27;#pages&#x27;).classList.remove(&#x27;muat&#x27;);$(&#x27;#src&#x27;).textContent=&#x27;OFFLINE · DATA TERAKHIR&#x27;}}
 }
+function tampil(k,h){
+  $(&#x27;#pages&#x27;).classList.remove(&#x27;muat&#x27;);
+  const lain=!!pilih;
+  $(&#x27;#src&#x27;).textContent=h.ok?(lain?&#x27;SPREADSHEET · TANGGAL LAIN&#x27;:&#x27;LIVE · SPREADSHEET&#x27;):(lain?&#x27;BELUM ADA DATA TANGGAL INI&#x27;:&#x27;BELUM ADA DATA HARI INI&#x27;);
+  const sig=k+JSON.stringify(h.day);
+  if(sig!==lastSig){lastSig=sig;DATA=[h.day];di=0;build()}
+}
+$(&#x27;#nvP&#x27;).onclick=()=&gt;geser(-1);$(&#x27;#nvN&#x27;).onclick=()=&gt;geser(1);$(&#x27;#nvT&#x27;).onclick=()=&gt;setTanggal(hariIni());
+$(&#x27;#nvD&#x27;).onchange=e=&gt;setTanggal(e.target.value);
+navUi();if(!API)$(&#x27;#nav&#x27;).style.display=&#x27;none&#x27;;
 if(API)DATA=[emptyDay()];
 di=pickDay();scale();build();setInterval(tick,1000);tick();load();setInterval(load,180000);
 if(window.ResizeObserver)new ResizeObserver(()=&gt;fitAll()).observe($(&#x27;#pages&#x27;));

@@ -50,3 +50,10 @@ Menu **Kelola Produksi → tab Dashboard** (tab pertama), untuk Admin Produksi &
 - Grafik pengajuan per bulan produksi (selesai vs sedang diproses) dan per tim (Program/Berita/KMB).
 - Tabel pengajuan yang sedang berjalan, diurutkan dari yang paling lama tidak ada perubahan (≥ 7 hari ditandai merah).
 - Pilihan tahun produksi. Tidak ada SQL baru.
+
+## Tambahan 17 Des — Pilih tanggal di panel Bezetting (Dashboard TVRI Sumsel)
+- Di panel Bezetting ada tombol **‹** (hari sebelumnya), **kotak tanggal**, **›** (hari berikutnya), dan **Hari ini**.
+- Pilihan tanggal hanya berlaku di layar pegawai yang memilih; tidak mengubah tampilan pegawai lain.
+- Setiap kali web dimuat ulang (refresh), panel otomatis kembali ke bezetting **hari ini**.
+- Tanggal yang belum diinput di spreadsheet → tampil "Belum ada data bezetting untuk tanggal ini".
+- Tidak perlu mengubah Apps Script (sudah mendukung parameter tgl/bln/thn). Tidak ada SQL baru.
