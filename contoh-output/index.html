@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contoh Output SIAP TVRI Sumsel</title>
+<style>
+  :root { --biru:#0b3a6e; --biru2:#e8f0fa; --teks:#1d2733; --redup:#5b6776; --garis:#dbe3ec; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--teks); background:#f6f8fb; line-height:1.5; }
+  header { background:var(--biru); color:#fff; padding:28px 0 24px; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 20px; }
+  h1 { margin:0 0 6px; font-size:26px; }
+  header p { margin:0; opacity:.9; max-width:760px; }
+  .tombol { display:inline-block; margin-top:14px; background:#fff; color:var(--biru); padding:9px 16px; border-radius:8px; font-weight:600; text-decoration:none; }
+  .tombol.unduh { background:#ffd54a; color:#3a2a00; margin-left:8px; }
+  h2 { font-size:19px; margin:30px 0 4px; }
+  .ket { color:var(--redup); margin:0 0 14px; font-size:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:16px; }
+  .grid.lebar { grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); }
+  .kartu { background:#fff; border:1px solid var(--garis); border-radius:10px; overflow:hidden; text-decoration:none; color:inherit; display:flex; flex-direction:column; transition:box-shadow .15s; }
+  .kartu:hover { box-shadow:0 4px 14px rgba(11,58,110,.15); }
+  .kartu img { width:100%; aspect-ratio:3/4; object-fit:cover; object-position:top; background:#eef2f7; border-bottom:1px solid var(--garis); }
+  .lebar .kartu img { aspect-ratio:16/10; }
+  .kartu div { padding:10px 12px; }
+  .kartu b { display:block; font-size:14px; }
+  .kartu span { font-size:13px; color:var(--redup); }
+  .file { display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--garis); border-radius:10px; padding:14px; text-decoration:none; color:inherit; }
+  .file:hover { box-shadow:0 4px 14px rgba(11,58,110,.15); }
+  .file b { display:block; font-size:15px; margin-bottom:2px; } .file span:not(.ikon) { font-size:13px; color:var(--redup); }
+  .ikon { flex:none; width:46px; height:46px; border-radius:8px; display:grid; place-items:center; font-weight:700; font-size:12px; color:#fff; }
+  .pdf { background:#c0392b; } .xls { background:#1e7b45; } .htm { background:#2f6db5; }
+  .catatan { background:var(--biru2); border-radius:10px; padding:14px 16px; font-size:14px; margin-top:30px; }
+  footer { color:var(--redup); font-size:13px; padding:28px 0 40px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Contoh Output SIAP TVRI Sumsel</h1>
+  <p>Hasil nyata yang dikeluarkan sistem SIAP (Sistem Informasi Akselerasi Pelayanan) saat alur dijalankan dari awal sampai selesai. Semua data adalah data uji coba; nama orang diganti nama peran/jabatan.</p>
+  <a class="tombol" href="../">▶ Coba simulasi langsung</a>
+  <a class="tombol unduh" href="Contoh_Output_SIAP_TVRI_Sumsel.zip">⬇ Unduh semua (.zip)</a>
+</div></header>
+
+<main class="wrap">
+  <h2>1. Berkas yang dihasilkan sistem</h2>
+  <p class="ket">Klik untuk membuka atau mengunduh.</p>
+  <div class="grid lebar">
+    <a class="file" href="file/Arsip_Produksi_Dialog_Zona_Tani_Studio.pdf" target="_blank"><span class="ikon pdf">PDF</span><div><b>Arsip produksi lengkap (19 halaman)</b><span>Satu acara dari pengajuan sampai bayar: lembar penyelesaian, RAB, surat, berita acara, kuitansi, nota dinas, KAK, bukti pajak &amp; transfer, dokumentasi.</span></div></a>
+    <a class="file" href="file/Surat_Cuti_Pegawai_PNS.pdf" target="_blank"><span class="ikon pdf">PDF</span><div><b>Formulir cuti siap TTE</b><span>Terisi otomatis: saldo cuti, persetujuan Katim, nomor surat dari Admin SDM, kolom pejabat.</span></div></a>
+    <a class="file" href="file/Rekap_Produksi_Desember_2026.xlsx"><span class="ikon xls">XLSX</span><div><b>Rekap produksi bulanan (Excel)</b><span>Rekap honor dan status per acara dalam satu bulan, siap dipakai keuangan.</span></div></a>
+    <a class="file" href="file/Contoh_Panel_Keuangan.html" target="_blank"><span class="ikon htm">HTML</span><div><b>Contoh panel keuangan (rancangan 2027)</b><span>Gambaran tampilan PNBP &amp; anggaran di dashboard. Angka contoh.</span></div></a>
+  </div>
+
+  <h2>2. Isi arsip produksi (cuplikan halaman)</h2>
+  <p class="ket">Dokumen-dokumen ini dulu disusun manual dan berpindah meja; di SIAP semuanya terbentuk otomatis dan tergabung jadi satu PDF.</p>
+  <div class="grid">
+    <a class="kartu" href="gambar/arsip_lembar_penyelesaian.jpg" target="_blank"><img src="gambar/arsip_lembar_penyelesaian.jpg" alt="Lembar penyelesaian produksi" loading="lazy"><div><b>Lembar penyelesaian</b><span>Ringkasan &amp; jejak pemeriksaan</span></div></a>
+    <a class="kartu" href="gambar/arsip_rab.jpg" target="_blank"><img src="gambar/arsip_rab.jpg" alt="Rencana anggaran biaya" loading="lazy"><div><b>Rencana anggaran biaya</b><span>Dengan tanda tangan berjenjang</span></div></a>
+    <a class="kartu" href="gambar/arsip_surat_penunjukan.jpg" target="_blank"><img src="gambar/arsip_surat_penunjukan.jpg" alt="Surat penunjukan" loading="lazy"><div><b>Surat penunjukan</b><span>Pengisi acara</span></div></a>
+    <a class="kartu" href="gambar/arsip_berita_acara.jpg" target="_blank"><img src="gambar/arsip_berita_acara.jpg" alt="Berita acara" loading="lazy"><div><b>Berita acara</b><span>Penyelesaian produksi</span></div></a>
+    <a class="kartu" href="gambar/arsip_kuitansi.jpg" target="_blank"><img src="gambar/arsip_kuitansi.jpg" alt="Kuitansi" loading="lazy"><div><b>Kuitansi</b><span>Terbilang otomatis</span></div></a>
+    <a class="kartu" href="gambar/arsip_laporan_hasil.jpg" target="_blank"><img src="gambar/arsip_laporan_hasil.jpg" alt="Laporan hasil" loading="lazy"><div><b>Laporan hasil produksi</b><span>Dengan tanda tangan</span></div></a>
+    <a class="kartu" href="gambar/arsip_dokumentasi.jpg" target="_blank"><img src="gambar/arsip_dokumentasi.jpg" alt="Dokumentasi kegiatan" loading="lazy"><div><b>Dokumentasi kegiatan</b><span>Foto terlampir</span></div></a>
+    <a class="kartu" href="gambar/arsip_realisasi.jpg" target="_blank"><img src="gambar/arsip_realisasi.jpg" alt="Realisasi anggaran" loading="lazy"><div><b>Realisasi anggaran</b><span>Rincian biaya</span></div></a>
+    <a class="kartu" href="gambar/surat_cuti.jpg" target="_blank"><img src="gambar/surat_cuti.jpg" alt="Formulir cuti" loading="lazy"><div><b>Formulir cuti</b><span>Hasil layanan cuti online</span></div></a>
+  </div>
+
+  <h2>3. Tampilan layar</h2>
+  <p class="ket">Tangkapan layar dari sistem dan dashboard.</p>
+  <div class="grid lebar">
+    <a class="kartu" href="gambar/dashboard_produksi.jpg" target="_blank"><img src="gambar/dashboard_produksi.jpg" alt="Dashboard produksi" loading="lazy"><div><b>Dashboard produksi</b><span>Posisi setiap pengajuan, siapa yang sedang memeriksa</span></div></a>
+    <a class="kartu" href="gambar/kalender_cuti.jpg" target="_blank"><img src="gambar/kalender_cuti.jpg" alt="Kalender cuti" loading="lazy"><div><b>Kalender cuti</b><span>Siapa yang cuti per hari, untuk pimpinan</span></div></a>
+    <a class="kartu" href="gambar/dashboard_tvri_sumsel.jpg" target="_blank"><img src="gambar/dashboard_tvri_sumsel.jpg" alt="Dashboard TVRI Sumsel" loading="lazy"><div><b>Dashboard TVRI Sumsel</b><span>Tampilan yang sudah berjalan</span></div></a>
+    <a class="kartu" href="gambar/panel_keuangan_opsi_a.jpg" target="_blank"><img src="gambar/panel_keuangan_opsi_a.jpg" alt="Panel keuangan opsi A" loading="lazy"><div><b>Panel keuangan — Opsi A</b><span>Rancangan 2027</span></div></a>
+    <a class="kartu" href="gambar/panel_keuangan_opsi_b.jpg" target="_blank"><img src="gambar/panel_keuangan_opsi_b.jpg" alt="Panel keuangan opsi B" loading="lazy"><div><b>Panel keuangan — Opsi B</b><span>Rancangan 2027</span></div></a>
+    <a class="kartu" href="gambar/halaman_simulasi.jpg" target="_blank"><img src="gambar/halaman_simulasi.jpg" alt="Halaman simulasi" loading="lazy"><div><b>Halaman simulasi</b><span>Pilih alur, lalu coba sebagai peran apa saja</span></div></a>
+  </div>
+
+  <div class="catatan"><b>Catatan:</b> Semua berkas di halaman ini dihasilkan dari mode simulasi dengan data uji coba. Tidak ada data pegawai asli, dan tanda tangan di dalamnya hanya coretan contoh. Layanan Pengajuan Pelatihan juga sudah berjalan di sistem asli, tetapi belum dimasukkan ke simulasi.</div>
+</main>
+<footer><div class="wrap">SIAP TVRI Sumatera Selatan · Bidang Teknik</div></footer>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import { SIMULASI } from '../lib/simulasi';
 import React from 'react';
 import { LayoutDashboard, Users, FileText, CheckSquare, History, Settings as SettingsIcon, Award, FileCheck, ShieldCheck, Crown, Key, Sparkles, BarChart3, UserCog, CalendarPlus, ClipboardCheck, Wallet, FileCheck2, CalendarDays, Clapperboard, Settings2, FlaskConical, CalendarHeart } from 'lucide-react';
 import { Role, UserAccount, Pegawai, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege } from '../types';
@@ -262,7 +263,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Navigation Sections */}
         <div className="px-3 space-y-4">
           {groupOrder.map((groupKey) => {
-            const itemsInGroup = menuItems.filter(item => item.group === groupKey && item.show && (!khususProduksi || item.group === 'PRODUKSI' || item.id === 'dashboard_tvriss'));
+            const itemsInGroup = menuItems.filter(item => item.group === groupKey && item.show && !(SIMULASI && ['dashboard_tvriss', 'info_dashboard', 'demo'].includes(item.id)) && (!khususProduksi || item.group === 'PRODUKSI' || item.id === 'dashboard_tvriss'));
             if (itemsInGroup.length === 0) return null;
 
             return (

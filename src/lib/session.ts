@@ -1,3 +1,4 @@
+import { SIMULASI } from './simulasi';
 /**
  * Pencatat AKTIVITAS untuk logout otomatis setelah 60 menit tidak aktif.
  *
@@ -35,16 +36,19 @@ const tulis = (s: SessionData) => {
 
 export const SessionManager = {
   saveSession(rememberMe: boolean) {
+    if (SIMULASI) return;
     tulis({ rememberMe, loginTime: Date.now(), lastActivityTime: Date.now() });
   },
 
   updateActivity() {
+    if (SIMULASI) return;
     const s = baca();
     if (s) { s.lastActivityTime = Date.now(); tulis(s); }
   },
 
   /** null bila belum pernah dicatat atau sudah lewat 60 menit tanpa aktivitas. */
   getValidSession(): SessionData | null {
+    if (SIMULASI) return { rememberMe: false, loginTime: Date.now(), lastActivityTime: Date.now() };
     const s = baca();
     if (!s) return null;
     if (Date.now() - s.lastActivityTime > INACTIVITY_TIMEOUT_MS) {
@@ -56,11 +60,13 @@ export const SessionManager = {
 
   /** Sisa waktu (ms) sebelum logout otomatis; null bila tidak ada sesi tercatat. */
   sisaMs(): number | null {
+    if (SIMULASI) return null;
     const s = baca();
     return s ? INACTIVITY_TIMEOUT_MS - (Date.now() - s.lastActivityTime) : null;
   },
 
   clearSession() {
+    if (SIMULASI) return;
     try {
       localStorage.removeItem(SESSION_KEY);
       sessionStorage.removeItem(SESSION_KEY);

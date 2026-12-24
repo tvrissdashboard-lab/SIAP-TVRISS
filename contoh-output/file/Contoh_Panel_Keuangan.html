@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contoh panel keuangan dashboard</title>
+<meta name="claude:search" content="Contoh tampilan panel Realisasi Anggaran, PNBP, dan Kerja Sama untuk dashboard kantor, memakai data contoh. Ada sakelar untuk membandingkan versi semua pegawai dengan versi pimpinan, dan pilihan menampilkan rupiah atau persen saja. Tampilan kartu kaca biru muda dengan grafik batang dan cincin progres, mirip dashboard operasional.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#eaf3fb,#0a1530);--panel:light-dark(rgba(255,255,255,.82),rgba(20,34,70,.78));--bd:light-dark(rgba(20,50,110,.12),rgba(255,255,255,.14));
+  --ink:light-dark(#0b1b3e,#eaf4ff);--dim:light-dark(#4c5578,#b7d3ec);--faint:light-dark(#7e88ac,#8aaac9);
+  --blue:light-dark(#2f6fef,#5b8cff);--cyan:light-dark(#00a9bd,#2be8ff);--mint:light-dark(#12b893,#3cffc0);--amber:light-dark(#d98a0e,#ffc24b);--coral:light-dark(#e0503f,#ff6b5b);--track:light-dark(rgba(20,50,110,.08),rgba(255,255,255,.10))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 85% -10%,light-dark(rgba(0,184,204,.16),rgba(43,232,255,.10)),transparent),var(--bg);color:var(--ink);font:15px/1.5 'Inter',system-ui,sans-serif;overflow-x:clip;padding:0 max(2.5vw,16px) 40px}
+h1,h2,h3{font-family:'Space Grotesk','Inter',sans-serif;margin:0}
+.num{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.contoh{margin:0 calc(-1*max(2.5vw,16px));background:repeating-linear-gradient(135deg,#d98a0e 0 18px,#c27a08 18px 36px);color:#fff;font-weight:700;text-align:center;padding:9px 16px;font-size:14px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:22px 0 14px}
+.top h1{font-size:clamp(24px,3vw,34px);line-height:1.1}
+.top p{margin:4px 0 0;color:var(--dim);font-size:14px}
+.ctl{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--bd);border-radius:99px;padding:4px}
+.seg button{font:600 14px 'Inter',sans-serif;border:0;background:none;color:var(--dim);border-radius:99px;padding:0 14px;min-height:38px;cursor:pointer}
+.seg button[aria-pressed=true]{background:linear-gradient(120deg,var(--cyan),var(--blue));color:#fff}
+.seg button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+</style>
+<div class="contoh">DATA CONTOH — semua angka & nama mitra di halaman ini rekaan, bukan data TVRI Sumatera Selatan</div>
+<header class="top">
+  <div>
+    <h1>Panel keuangan untuk Beranda dashboard</h1>
+    <p>Usulan tampilan Realisasi Anggaran, PNBP, dan Kerja Sama PU · posisi <span id="per">30 November 2026</span></p>
+  </div>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Versi tampilan">
+      <button id="vPeg" aria-pressed="true">Semua pegawai</button>
+      <button id="vPim" aria-pressed="false">Pimpinan &amp; PU</button>
+    </div>
+    <div class="seg" role="group" aria-label="Format angka">
+      <button id="fRp" aria-pressed="true">Rupiah + %</button>
+      <button id="fPs" aria-pressed="false">Persen saja</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+.pn{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:22px;padding:18px 20px;box-shadow:0 14px 40px light-dark(rgba(20,60,130,.10),rgba(0,0,0,.3))}
+.pn h2{font-size:17px}
+.sub{font-size:13px;color:var(--faint);margin:2px 0 14px}
+.hero{display:flex;gap:16px;align-items:center}
+.ring{flex:none;width:118px;height:118px}
+.big{font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;line-height:1}
+.lbl{font-size:13px;color:var(--dim)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px;margin-top:8px}
+.kv span:nth-child(odd){color:var(--dim)}
+.kv b{font-family:'IBM Plex Mono',monospace;font-weight:700;text-align:right}
+.rows{margin-top:16px;display:grid;gap:10px}
+.row .t{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
+.row .t b{font-family:'IBM Plex Mono',monospace}
+.bar{height:10px;border-radius:6px;background:var(--track);overflow:hidden;margin-top:4px;position:relative}
+.bar i{display:block;height:100%;border-radius:6px}
+.note{font-size:13px;color:var(--faint);margin-top:12px}
+.pim{display:none}.v-pim .pim{display:block}
+.v-pim tr.pim{display:table-row}
+</style>
+<main class="grid" id="grid">
+  <section class="pn" aria-labelledby="h1a">
+    <h2 id="h1a">Realisasi Anggaran 2026</h2>
+    <div class="sub">Pagu DIPA dan penyerapannya</div>
+    <div class="hero"><svg class="ring" id="ringA" viewBox="0 0 120 120" role="img" aria-label="Persentase realisasi anggaran"></svg>
+      <div><div class="big num" id="aPct"></div><div class="lbl">terserap dari pagu</div><div class="kv rp" id="aKv"></div></div></div>
+    <div class="rows" id="aJenis"></div>
+    <div class="pim"><div class="note" style="margin-top:16px;font-weight:600;color:var(--dim)">Realisasi kumulatif per bulan vs rencana</div><svg id="aLine" width="100%" height="150" role="img" aria-label="Grafik realisasi kumulatif per bulan"></svg></div>
+    <div class="note">Sumber nantinya: ekspor SAKTI / OM-SPAN, diunggah bulanan oleh Keuangan.</div>
+  </section>
+
+  <section class="pn" aria-labelledby="h1b">
+    <h2 id="h1b">Capaian PNBP 2026</h2>
+    <div class="sub">Target dan realisasi Penerimaan Negara Bukan Pajak</div>
+    <div class="hero"><svg class="ring" id="ringB" viewBox="0 0 120 120" role="img" aria-label="Persentase capaian PNBP"></svg>
+      <div><div class="big num" id="bPct"></div><div class="lbl">dari target tahunan</div><div class="kv rp" id="bKv"></div></div></div>
+    <div class="note" style="margin-top:14px;font-weight:600;color:var(--dim)">Realisasi per bulan</div>
+    <div id="bBulan" style="display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:6px"></div>
+    <div id="bBln" style="display:flex;gap:5px;font-size:11.5px;color:var(--faint);margin-top:4px"></div>
+    <div class="pim"><div class="rows" id="bSumber"></div></div>
+    <div class="note">Sumber nantinya: rekap PNBP dari PU/Keuangan.</div>
+  </section>
+
+  <section class="pn" aria-labelledby="h1c">
+    <h2 id="h1c">Kerja Sama PU</h2>
+    <div class="sub">Status pembayaran kerja sama tahun berjalan</div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end">
+      <div><div class="big num" id="cJml"></div><div class="lbl">kerja sama</div></div>
+      <div><div class="big num" style="color:var(--mint)" id="cLunas"></div><div class="lbl">lunas</div></div>
+      <div><div class="big num" style="color:var(--amber)" id="cPiut"></div><div class="lbl">piutang</div></div>
+    </div>
+    <div class="bar" style="height:14px;margin-top:14px;display:flex;gap:2px;background:none" id="cBar"></div>
+    <div class="kv rp" id="cKv" style="margin-top:12px"></div>
+    <div class="note" style="margin-top:14px;font-weight:600;color:var(--dim)">Umur piutang</div>
+    <div class="rows" id="cUmur" style="margin-top:6px"></div>
+    <div class="pim" style="margin-top:14px">
+      <div class="note" style="font-weight:600;color:var(--dim);margin:0 0 6px">Rincian per mitra (hanya pimpinan &amp; PU)</div>
+      <div style="overflow-x:auto"><table id="cTabel" style="width:100%;border-collapse:collapse;font-size:13.5px"></table></div>
+    </div>
+    <div class="note">Nama mitra tidak tampil di versi semua pegawai.</div>
+  </section>
+</main>
+
+<style>
+.disk{margin-top:20px}
+.disk h3{font-size:17px;margin-bottom:6px}
+.disk ul{margin:6px 0 0;padding-left:20px;color:var(--dim);font-size:14.5px}
+details{margin-top:14px;background:var(--panel);border:1px solid var(--bd);border-radius:16px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600}
+textarea{width:100%;min-height:180px;font:13px/1.4 'IBM Plex Mono',monospace;margin-top:10px;border-radius:10px;border:1px solid var(--bd);background:light-dark(#fff,#0c1838);color:var(--ink);padding:10px}
+.btn{font:600 14px 'Inter',sans-serif;border:0;border-radius:10px;padding:0 16px;min-height:40px;background:var(--blue);color:#fff;cursor:pointer;margin-top:8px}
+#err{color:var(--coral);font-size:13px;margin-left:8px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left}
+th{color:var(--faint);font-weight:600;font-size:12.5px}
+</style>
+<section class="pn disk">
+  <h3>Bahan diskusi dengan PU &amp; Keuangan</h3>
+  <ul>
+    <li>Versi <b>Semua pegawai</b> hanya angka gabungan. Versi <b>Pimpinan &amp; PU</b> menambah rincian (per bulan, sumber PNBP, nama mitra).</li>
+    <li>Pilih <b>Persen saja</b> bila nilai rupiah dianggap belum layak dilihat semua pegawai.</li>
+    <li>Yang perlu disepakati: angka apa yang ditampilkan, siapa pengisinya, seberapa sering diperbarui, dan dari file apa datanya diambil.</li>
+  </ul>
+  <details>
+    <summary>Coba dengan angka sendiri</summary>
+    <p class="note">Ubah angka di bawah lalu klik Terapkan. Tidak tersimpan ke mana pun; muat ulang halaman untuk kembali ke contoh.</p>
+    <textarea id="json" spellcheck="false" aria-label="Data contoh dalam format JSON"></textarea>
+    <button class="btn" id="terap">Terapkan</button><span id="err"></span>
+  </details>
+</section>
+
+<script>
+{
+const DATA = {
+  per: '30 November 2026',
+  anggaran: { pagu: 12480000000, rencanaKumulatifPersen: [6,13,21,29,37,46,55,63,71,79,88,100],
+    realisasiBulanan: [612e6,748e6,903e6,1012e6,955e6,1104e6,987e6,1065e6,896e6,947e6,980e6],
+    jenis: [ {nama:'Belanja Pegawai (51)', pagu:7200e6, real:6640e6}, {nama:'Belanja Barang (52)', pagu:4600e6, real:3270e6}, {nama:'Belanja Modal (53)', pagu:680e6, real:299e6} ] },
+  pnbp: { target: 1200e6, bulanan: [42e6,58e6,96e6,71e6,88e6,120e6,64e6,93e6,110e6,85e6,113e6],
+    sumber: [ {nama:'Kerja sama siaran & iklan', nilai:612e6}, {nama:'Sewa studio & fasilitas', nilai:184e6}, {nama:'Jasa produksi', nilai:103e6}, {nama:'Lainnya', nilai:41e6} ] },
+  kerjasama: [
+    {mitra:'Mitra Contoh A', nilai:85e6, status:'LUNAS'}, {mitra:'Mitra Contoh B', nilai:120e6, status:'LUNAS'}, {mitra:'Mitra Contoh C', nilai:45e6, status:'PIUTANG', hari:21},
+    {mitra:'Mitra Contoh D', nilai:60e6, status:'LUNAS'}, {mitra:'Mitra Contoh E', nilai:96e6, status:'PIUTANG', hari:64}, {mitra:'Mitra Contoh F', nilai:38e6, status:'LUNAS'},
+    {mitra:'Mitra Contoh G', nilai:150e6, status:'LUNAS'}, {mitra:'Mitra Contoh H', nilai:45e6, status:'PIUTANG', hari:112}, {mitra:'Mitra Contoh I', nilai:72e6, status:'LUNAS'},
+    {mitra:'Mitra Contoh J', nilai:55e6, status:'LUNAS'}, {mitra:'Mitra Contoh K', nilai:90e6, status:'LUNAS'}, {mitra:'Mitra Contoh L', nilai:40e6, status:'LUNAS'} ]
+};
+let D = JSON.parse(JSON.stringify(DATA)), pim = false, rp = true;
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum = a => a.reduce((x, y) => x + y, 0);
+const M = n => n >= 1e9 ? 'Rp ' + (n/1e9).toLocaleString('id-ID',{maximumFractionDigits:2}) + ' M' : 'Rp ' + Math.round(n/1e6).toLocaleString('id-ID') + ' jt';
+const P = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
+const pct = n => n.toLocaleString('id-ID',{maximumFractionDigits:1}) + '%';
+const css = v => getComputedStyle(document.body).getPropertyValue(v).trim();
+function ring(svg, p, warna){
+  const r = 50, k = 2 * Math.PI * r, isi = Math.min(p, 100) / 100 * k;
+  svg.innerHTML = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--track)" stroke-width="12"/>
+    <circle cx="60" cy="60" r="${r}" fill="none" stroke="${warna}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${isi} ${k}" transform="rotate(-90 60 60)"/>`;
+}
+function barRow(nama, a, b, warna, tampilRp){
+  const p = P(a, b);
+  return `<div class="row" title="${esc(nama)}: ${esc(M(a))} dari ${esc(M(b))} (${pct(p)})"><div class="t"><span>${esc(nama)}</span><b>${tampilRp ? esc(M(a)) + ' · ' : ''}${pct(p)}</b></div>
+    <div class="bar"><i style="width:${Math.min(p,100)}%;background:${warna}"></i></div></div>`;
+}
+function render(){
+  document.body.classList.toggle('v-pim', pim);
+  document.querySelectorAll('.rp').forEach(e => e.style.display = rp ? '' : 'none');
+  $('per').textContent = D.per;
+  // Anggaran
+  const A = D.anggaran, real = sum(A.realisasiBulanan), pa = P(real, A.pagu);
+  ring($('ringA'), pa, 'var(--blue)'); $('aPct').textContent = pct(pa);
+  $('aKv').innerHTML = `<span>Pagu</span><b>${esc(M(A.pagu))}</b><span>Realisasi</span><b>${esc(M(real))}</b><span>Sisa</span><b>${esc(M(A.pagu - real))}</b>`;
+  $('aJenis').innerHTML = A.jenis.map(j => barRow(j.nama, j.real, j.pagu, 'var(--blue)', rp)).join('');
+  drawLine();
+  // PNBP
+  const B = D.pnbp, rb = sum(B.bulanan), pb = P(rb, B.target);
+  ring($('ringB'), pb, 'var(--mint)'); $('bPct').textContent = pct(pb);
+  $('bKv').innerHTML = `<span>Target</span><b>${esc(M(B.target))}</b><span>Realisasi</span><b>${esc(M(rb))}</b><span>Kurang</span><b>${esc(M(Math.max(B.target - rb, 0)))}</b>`;
+  const mx = Math.max(...B.bulanan, 1), bln = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  $('bBulan').innerHTML = bln.map((m, i) => { const v = B.bulanan[i]; return `<div title="${m}: ${v != null ? esc(M(v)) : 'belum ada'}" style="flex:1;height:${v != null ? Math.max(v / mx * 100, 3) : 3}%;border-radius:5px 5px 0 0;background:${v != null ? 'var(--mint)' : 'var(--track)'}"></div>`; }).join('');
+  $('bBln').innerHTML = bln.map(m => `<span style="flex:1;text-align:center">${m}</span>`).join('');
+  $('bSumber').innerHTML = '<div class="note" style="font-weight:600;color:var(--dim);margin:14px 0 0">Sumber PNBP</div>' + B.sumber.map(s => barRow(s.nama, s.nilai, rb, 'var(--cyan)', rp)).join('');
+  // Kerja sama
+  const K = D.kerjasama, lunas = K.filter(k => k.status === 'LUNAS'), piut = K.filter(k => k.status !== 'LUNAS');
+  $('cJml').textContent = K.length; $('cLunas').textContent = lunas.length; $('cPiut').textContent = piut.length;
+  const nl = sum(lunas.map(k => k.nilai)), np = sum(piut.map(k => k.nilai)), tot = nl + np || 1;
+  $('cBar').innerHTML = `<i title="Lunas ${esc(M(nl))}" style="width:${nl/tot*100}%;background:var(--mint);border-radius:6px 0 0 6px"></i><i title="Piutang ${esc(M(np))}" style="width:${np/tot*100}%;background:var(--amber);border-radius:0 6px 6px 0"></i>`;
+  $('cKv').innerHTML = `<span>Nilai kerja sama</span><b>${esc(M(tot))}</b><span>Sudah dibayar</span><b>${esc(M(nl))}</b><span>Piutang</span><b>${esc(M(np))}</b>`;
+  const umur = [['Di bawah 30 hari', k => k.hari < 30, 'var(--cyan)'], ['30–90 hari', k => k.hari >= 30 && k.hari <= 90, 'var(--amber)'], ['Lebih dari 90 hari', k => k.hari > 90, 'var(--coral)']];
+  $('cUmur').innerHTML = umur.map(([n, f, w]) => { const x = piut.filter(f); return barRow(n + ' · ' + x.length + ' mitra', sum(x.map(k => k.nilai)), np || 1, w, rp); }).join('');
+  $('cTabel').innerHTML = '<tr><th>Mitra</th><th>Nilai</th><th>Status</th></tr>' + K.map(k => `<tr><td>${esc(k.mitra)}</td><td class="num">${rp ? esc(M(k.nilai)) : '—'}</td><td style="color:${k.status === 'LUNAS' ? 'var(--mint)' : 'var(--amber)'};font-weight:600">${k.status === 'LUNAS' ? 'Lunas' : 'Piutang ' + esc(k.hari) + ' hari'}</td></tr>`).join('');
+}
+function drawLine(){
+  const svg = $('aLine'), w = svg.clientWidth || 300, h = 150, pad = 26, A = D.anggaran;
+  let c = 0; const real = A.realisasiBulanan.map(v => (c += v) / A.pagu * 100);
+  const x = i => pad + i * (w - pad - 8) / 11, y = v => h - 22 - v / 100 * (h - 34);
+  const pts = a => a.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const bln = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+  svg.innerHTML = [0,50,100].map(g => `<line x1="${pad}" x2="${w-8}" y1="${y(g)}" y2="${y(g)}" stroke="var(--track)"/><text x="0" y="${y(g)+4}" font-size="11" fill="var(--faint)">${g}%</text>`).join('')
+    + `<polyline points="${pts(A.rencanaKumulatifPersen)}" fill="none" stroke="var(--faint)" stroke-width="2" stroke-dasharray="5 5"/>`
+    + `<polyline points="${pts(real)}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`
+    + real.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--blue)"><title>${bln[i]}: ${pct(Math.round(v*10)/10)} (rencana ${A.rencanaKumulatifPersen[i]}%)</title></circle>`).join('')
+    + bln.map((m, i) => `<text x="${x(i)}" y="${h-4}" font-size="11" text-anchor="middle" fill="var(--faint)">${m}</text>`).join('')
+    + `<text x="${w-8}" y="${y(A.rencanaKumulatifPersen[11])-6}" font-size="11" text-anchor="end" fill="var(--faint)">rencana</text>`;
+}
+const tekan = (on, off, f) => { $(on).setAttribute('aria-pressed', 'true'); $(off).setAttribute('aria-pressed', 'false'); f(); render(); };
+$('vPeg').onclick = () => tekan('vPeg', 'vPim', () => pim = false);
+$('vPim').onclick = () => tekan('vPim', 'vPeg', () => pim = true);
+$('fRp').onclick = () => tekan('fRp', 'fPs', () => rp = true);
+$('fPs').onclick = () => tekan('fPs', 'fRp', () => rp = false);
+$('json').value = JSON.stringify(DATA, null, 2);
+$('terap').onclick = () => { try { D = JSON.parse($('json').value); $('err').textContent = ''; render(); } catch (e) { $('err').textContent = 'Format belum benar: ' + e.message; } };
+const ro = new ResizeObserver(() => { if (pim) drawLine(); }); ro.observe($('grid'));
+render();
+}
+</script>
+</body>
+</html>

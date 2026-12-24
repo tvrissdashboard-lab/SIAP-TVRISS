@@ -1,3 +1,4 @@
+import { SIMULASI } from './simulasi';
 /**
  * Cek bentrok jadwal Pengajuan Produksi dengan Bezetting Harian (Tahap D).
  *
@@ -81,6 +82,7 @@ export async function urlBezetting(): Promise<string> {
 
 const cache = new Map<string, { at: number; v: { ok: boolean; day?: HariBezetting; error?: string } }>();
 export async function ambilHari(url: string, tanggal: string): Promise<{ ok: boolean; day?: HariBezetting; error?: string }> {
+  if (SIMULASI) return { ok: false, error: 'Cek bentrok Bezetting tidak tersedia di simulasi' };
   const kunci = url + '|' + tanggal;
   const c = cache.get(kunci);
   if (c && Date.now() - c.at < 5 * 60 * 1000) return c.v;

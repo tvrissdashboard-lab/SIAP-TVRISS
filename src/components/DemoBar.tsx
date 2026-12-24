@@ -1,7 +1,8 @@
 /** Bilah Mode Demo: tampil selama demo aktif — ganti persona & keluar demo. */
 import React, { useEffect, useState } from 'react';
-import { FlaskConical, LogOut, Users, Check } from 'lucide-react';
-import { demoAktif, jenisDemo, personaDemo, pilihPersona, keluarDemo, onDemoBerubah, PERSONA } from '../lib/demo';
+import { FlaskConical, LogOut, Users, Check, RotateCcw } from 'lucide-react';
+import { SIMULASI } from '../lib/simulasi';
+import { demoAktif, jenisDemo, personaDemo, pilihPersona, keluarDemo, onDemoBerubah, resetDemo, PERSONA } from '../lib/demo';
 
 export const DemoBar: React.FC = () => {
   const [, setV] = useState(0);
@@ -25,13 +26,14 @@ export const DemoBar: React.FC = () => {
       <div className="flex items-center gap-2 bg-fuchsia-700 text-white rounded-2xl shadow-2xl px-3 py-2 border-2 border-fuchsia-300">
         <FlaskConical className="w-4 h-4 shrink-0" />
         <div className="min-w-0">
-          <div className="font-extrabold leading-tight">MODE DEMO {j === 'CUTI' ? 'CUTI' : 'PRODUKSI'}</div>
-          <div className="text-[10px] opacity-90 truncate">Data tiruan di browser — tidak tersimpan ke server</div>
+          <div className="font-extrabold leading-tight">{SIMULASI ? 'SIMULASI' : 'MODE DEMO'} {j === 'CUTI' ? 'CUTI' : 'PRODUKSI'}</div>
+          <div className="text-[10px] opacity-90 truncate">{SIMULASI ? 'Data contoh di browser — tidak terhubung ke data asli' : 'Data tiruan di browser — tidak tersimpan ke server'}</div>
         </div>
         <button onClick={() => setBuka(b => !b)} className="ml-auto inline-flex items-center gap-1.5 bg-white text-fuchsia-800 font-bold rounded-xl px-3 py-1.5 cursor-pointer max-w-[55%]">
           <Users className="w-3.5 h-3.5 shrink-0" /><span className="truncate">Sebagai: {kini?.nama}</span>
         </button>
-        <button onClick={keluarDemo} className="inline-flex items-center gap-1.5 bg-fuchsia-900/60 hover:bg-fuchsia-900 font-bold rounded-xl px-3 py-1.5 cursor-pointer"><LogOut className="w-3.5 h-3.5" />Keluar</button>
+        {SIMULASI && <button onClick={() => { if (window.confirm('Kembalikan data simulasi ini ke awal?')) resetDemo(j); }} title="Kembalikan data simulasi ke awal" className="inline-flex items-center gap-1.5 bg-fuchsia-900/60 hover:bg-fuchsia-900 font-bold rounded-xl px-3 py-1.5 cursor-pointer"><RotateCcw className="w-3.5 h-3.5" />Reset</button>}
+        <button onClick={keluarDemo} className="inline-flex items-center gap-1.5 bg-fuchsia-900/60 hover:bg-fuchsia-900 font-bold rounded-xl px-3 py-1.5 cursor-pointer"><LogOut className="w-3.5 h-3.5" />{SIMULASI ? 'Pilih simulasi' : 'Keluar'}</button>
       </div>
     </div>
   );

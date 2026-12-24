@@ -3,8 +3,17 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
-  base: '/SIAP-TVRISS/',
+// `vite build --mode simulasi` -> SIAP Simulasi di /SIAP-TVRISS/simulasi/ (tanpa Supabase, tanpa login)
+export default defineConfig(({ mode }) => ({
+  base: mode === 'simulasi' ? '/SIAP-TVRISS/simulasi/' : '/SIAP-TVRISS/',
+  define: mode === 'simulasi'
+    ? {
+        'import.meta.env.VITE_SIMULASI': JSON.stringify('1'),
+        // alamat & kunci palsu: versi simulasi tidak mungkin tersambung ke database asli
+        'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://simulasi.invalid'),
+        'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('simulasi'),
+      }
+    : { 'import.meta.env.VITE_SIMULASI': JSON.stringify('0') },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -28,4 +37,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

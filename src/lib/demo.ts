@@ -21,6 +21,7 @@ interface Berkas { data: Uint8Array; type: string }
 interface DemoDb { versi: number; persona: string; nomor: number; tables: Record<string, Row[]>; files: Record<string, Berkas>; arsip: Record<string, Berkas> }
 export interface Persona { id: string; nama: string; ket: string; role: string; employeeId: string | null; tab: string }
 
+import { SIMULASI } from './simulasi';
 const VERSI = 6;
 const PASSWORD_DEMO = 'demo123';
 
@@ -37,7 +38,7 @@ const kabari = () => pendengar.forEach(fn => { try { fn(); } catch { /* abaikan 
 const db = () => dbs[aktif as JenisDemo] as DemoDb;
 
 // ---------------------------------------------------------------- IndexedDB
-const IDB = 'siap-demo';
+const IDB = SIMULASI ? 'siap-simulasi' : 'siap-demo';
 function idb(): Promise<IDBDatabase> {
   return new Promise((ok, gagal) => {
     const r = indexedDB.open(IDB, 1);
@@ -86,6 +87,15 @@ const PEG_PRODUKSI: Row[] = [
   { id: 'DP11', nip: '199505052020122021', nama: 'Maya', jabatan: 'Pembawa Acara', status_pegawai: 'PNS', unit_kerja: 'UNOR PROGRAM' }
 ];
 
+/** Di SIAP Simulasi (link publik) nama orang diganti nama peran */
+const NAMA_PERAN: Record<string, string> = {
+  DC1: 'Pegawai PNS', DC2: 'Pegawai PPPK', DC3: 'Ketua Tim Teknik', DC4: 'Admin SDM', DC5: 'Kepala Stasiun', DC6: 'Kasubag TU',
+  DP1: 'Unit Manager', DP2: 'Produser', DP3: 'Ketua Tim Berita', DP4: 'Ketua Tim Program', DP5: 'Ketua Tim KMB', DP10: 'PPK',
+  DP7: 'Verifikator', DP8: 'Bendahara', DP9: 'Operator SAKTI', DP12: 'Operator Pajak', DP11: 'Pembawa Acara',
+};
+if (SIMULASI) {
+  for (const g of [...PEG_CUTI, ...PEG_PRODUKSI]) { if (NAMA_PERAN[g.id as string]) { g.nama = NAMA_PERAN[g.id as string]; delete g.gelar_belakang; } }
+}
 export const PERSONA: Record<JenisDemo, Persona[]> = {
   CUTI: [
     { id: 'DC1', nama: 'Budi Santoso', ket: 'Pegawai PNS — mengajukan cuti', role: 'PEGAWAI', employeeId: 'DC1', tab: 'pengajuan_cuti' },
@@ -109,6 +119,12 @@ export const PERSONA: Record<JenisDemo, Persona[]> = {
   ]
 };
 
+if (SIMULASI) {
+  for (const j of ['CUTI', 'PRODUKSI'] as JenisDemo[]) for (const p of PERSONA[j]) {
+    if (NAMA_PERAN[p.id]) p.nama = NAMA_PERAN[p.id];
+    p.ket = p.ket.replace(' (bukan Yeni KMB)', '').replace(/^Katim /, 'Ketua Tim ');
+  }
+}
 function akun(p: Persona): Row {
   const g = [...PEG_CUTI, ...PEG_PRODUKSI].find(x => x.id === p.employeeId);
   return { id: 'DEMO_' + p.id, employee_id: p.employeeId, username: g?.nip || p.id.toLowerCase(), role: p.role, is_first_login: false, must_change_password: false, is_active: true, last_login: now(), created_at: '2026-01-01T00:00:00Z' };

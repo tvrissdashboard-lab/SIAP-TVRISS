@@ -6,6 +6,8 @@ import { Storage, namaBrowser } from './lib/storage';
 import { SessionManager, PERINGATAN_SESI_MS } from './lib/session';
 import { supabase } from './lib/supabase';
 import { demoAktif, onDemoBerubah, personaDemo, keluarDemo } from './lib/demo';
+import { SIMULASI } from './lib/simulasi';
+import { SimulasiView } from './components/SimulasiView';
 import { DemoBar } from './components/DemoBar';
 import { GelarSayaModal } from './components/GelarSayaModal';
 
@@ -385,6 +387,7 @@ function MainAppContent() {
 
   // Handlers
   const handleLogout = async () => {
+    if (SIMULASI) { keluarDemo(); setCurrentUser(null); setCurrentPegawai(null); return; }
     if (currentUser) {
       await Storage.addAuditLog({
         userId: currentUser.id,
@@ -602,6 +605,9 @@ function MainAppContent() {
     setCurrentPegawai(null);
     setPasswordChangeSuccessMessage('Silakan login kembali menggunakan password baru Anda.');
   };
+
+  // SIAP Simulasi: tanpa login — halaman pilih simulasi
+  if (SIMULASI && !currentUser) return <SimulasiView />;
 
   // If User is NOT authenticated, display full-page Login Gateway
   if (!currentUser) {
