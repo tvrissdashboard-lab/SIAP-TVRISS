@@ -557,6 +557,63 @@
   .bday-run{display:inline-block; animation:bdayScroll var(--bd,40s) linear infinite; font-size:12.5px; font-weight:600; color:var(--text);}
   .bday-run b{color:var(--electric);} .bday-run i{font-style:normal; color:var(--text-dim); font-weight:500; margin:0 28px;}
   @keyframes bdayScroll{from{transform:translateX(0);} to{transform:translateX(-50%);}}
+
+  /* ===================== SIAP: Agenda, Prestasi, Mode Layar (Des 2026) ===================== */
+  /* kolom kiri/kanan selalu sama tinggi: panel terakhir mengisi sisa ruang (tidak ada ruang kosong) */
+  .cmd-left > .glass-panel:last-child, .cmd-right > .glass-panel:last-child{flex:1; display:flex; flex-direction:column;}
+  .cmd-right > .glass-panel:last-child canvas{margin:auto 0;}
+  .cmd-bottom{grid-template-columns:1.75fr 1fr;}
+  .siap-hidden{display:none !important;}
+  .ag-head, .ps-head{display:flex; align-items:baseline; gap:8px;}
+  .ag-head .cmd-panel-sub, .ps-head .cmd-panel-sub{margin-bottom:8px;}
+  .ag-list{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px;}
+  .ag-card{position:relative; border:1px solid var(--cmd-border); border-radius:16px; padding:8px 12px; background:rgba(255,255,255,0.05); min-height:82px; overflow:hidden;}
+  .ag-card.event{border-color:color-mix(in srgb, var(--holo-amber) 55%, transparent); background:linear-gradient(160deg, color-mix(in srgb, var(--holo-amber) 16%, transparent), transparent 70%);}
+  .ag-card.live{border-color:var(--holo-mint); box-shadow:0 0 0 1px var(--holo-mint), 0 0 18px color-mix(in srgb, var(--holo-mint) 35%, transparent);}
+  .ag-cd{font-family:'IBM Plex Mono'; font-weight:700; font-size:10px; letter-spacing:.08em; color:var(--holo-text-faint); text-transform:uppercase; display:flex; align-items:center; gap:6px;}
+  .ag-cd b{font-family:'Space Grotesk'; font-size:22px; letter-spacing:-.5px; color:var(--holo-amber); line-height:1; text-transform:none;}
+  .ag-card.live .ag-cd{color:var(--holo-mint);}
+  .ag-card.live .ag-cd i{width:8px; height:8px; border-radius:50%; background:var(--holo-mint); display:inline-block; animation:agPulse 1.4s infinite;}
+  @keyframes agPulse{0%,100%{opacity:1}50%{opacity:.25}}
+  .ag-card .ag-tipe{position:absolute; top:9px; right:10px; font-size:8.5px; font-weight:700; letter-spacing:.08em; border-radius:99px; padding:2px 7px; border:1px solid var(--cmd-border); color:var(--holo-text-dim);}
+  .ag-card.event .ag-tipe{color:var(--holo-amber); border-color:color-mix(in srgb, var(--holo-amber) 55%, transparent);}
+  .ag-judul{font-family:'Space Grotesk'; font-weight:700; font-size:13px; color:var(--holo-text); margin-top:6px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .ag-meta{font-size:10.5px; color:var(--holo-text-dim); margin-top:3px; line-height:1.35;}
+  .ag-empty, .ps-empty{font-size:12px; color:var(--holo-text-faint); padding:18px 4px;}
+  .ps-wrap{position:relative; min-height:82px;}
+  .ps-slide{position:absolute; inset:0; display:flex; gap:12px; align-items:center; opacity:0; transform:translateY(6px); transition:opacity .6s, transform .6s; pointer-events:none;}
+  .ps-slide.on{opacity:1; transform:none; pointer-events:auto;}
+  .ps-ikon{flex:none; width:62px; height:62px; border-radius:18px; display:flex; align-items:center; justify-content:center;}
+  .ps-ikon svg{width:34px; height:34px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+  .ps-ikon.JUARA{color:#FFC24B; background:radial-gradient(circle at 30% 25%, rgba(255,214,110,.45), rgba(217,138,14,.18)); box-shadow:0 0 22px rgba(255,194,75,.35), inset 0 0 0 1px rgba(255,214,110,.6);}
+  .ps-ikon.PENGHARGAAN{color:#8FB4FF; background:radial-gradient(circle at 30% 25%, rgba(143,180,255,.40), rgba(46,107,255,.16)); box-shadow:0 0 22px rgba(46,107,255,.30), inset 0 0 0 1px rgba(143,180,255,.55);}
+  .ps-ikon.SERTIFIKAT{color:#3CFFC0; background:radial-gradient(circle at 30% 25%, rgba(60,255,192,.32), rgba(18,184,147,.14)); box-shadow:0 0 22px rgba(60,255,192,.25), inset 0 0 0 1px rgba(60,255,192,.5);}
+  html.light .ps-ikon.JUARA{color:#B8740A;} html.light .ps-ikon.PENGHARGAAN{color:#2F5FD0;} html.light .ps-ikon.SERTIFIKAT{color:#0E8F72;}
+  .ps-txt{min-width:0;}
+  .ps-unggul{font-size:9px; font-weight:700; letter-spacing:.1em; color:var(--holo-amber);}
+  .ps-judul{font-family:'Space Grotesk'; font-weight:700; font-size:14px; color:var(--holo-text); line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .ps-meta{font-size:10.5px; color:var(--holo-text-dim); margin-top:3px;}
+  .ps-dots{display:flex; gap:5px; margin-top:6px;}
+  .ps-dots span{width:6px; height:6px; border-radius:50%; background:var(--cmd-border);}
+  .ps-dots span.on{background:var(--holo-amber); width:16px; border-radius:4px;}
+  .ps-btn{margin-left:auto; font-size:10px; font-weight:700; color:var(--holo-cyan); background:none; border:1px solid var(--cmd-border); border-radius:99px; padding:3px 10px; cursor:pointer;}
+  .ps-btn:hover{background:rgba(255,255,255,.08);}
+  /* Hall of Fame */
+  #hofModal{position:fixed; inset:0; z-index:200; display:none; align-items:center; justify-content:center; background:rgba(4,10,30,.62); backdrop-filter:blur(6px);}
+  #hofModal.on{display:flex;}
+  .hof-box{width:min(1180px, 92vw); max-height:86vh; overflow:auto; background:var(--cmd-glass, rgba(14,24,56,.92)); border:1px solid var(--cmd-border); border-radius:26px; padding:26px 30px; color:var(--holo-text); box-shadow:0 30px 80px rgba(0,0,0,.45);}
+  html.light .hof-box{background:rgba(255,255,255,.97);}
+  .hof-top{display:flex; align-items:center; gap:12px; margin-bottom:6px;}
+  .hof-top h2{font-family:'Space Grotesk'; font-size:24px; margin:0; color:var(--holo-text);}
+  .hof-top .x{margin-left:auto; font-size:13px; font-weight:700; border:1px solid var(--cmd-border); background:none; color:var(--holo-text-dim); border-radius:99px; padding:5px 14px; cursor:pointer;}
+  .hof-sub{font-size:12px; color:var(--holo-text-faint); margin-bottom:18px;}
+  .hof-th{font-family:'IBM Plex Mono'; font-size:12px; font-weight:700; letter-spacing:.12em; color:var(--holo-amber); margin:16px 0 10px;}
+  .hof-grid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px;}
+  .hof-card{display:flex; gap:12px; align-items:center; border:1px solid var(--cmd-border); border-radius:18px; padding:12px 14px; background:rgba(255,255,255,.04);}
+  .hof-card .ps-ikon{width:52px; height:52px; border-radius:15px;} .hof-card .ps-ikon svg{width:28px; height:28px;}
+  /* Mode Layar (TV lobi): hanya Beranda */
+  html.siap-layar #mainNav{display:none !important;}
+  html.siap-layar .ps-btn{display:none;}
 </style>
 </head>
 <body>
@@ -722,6 +779,7 @@ async function load(segera){
   try{
     let url=API+(API.includes(&#x27;?&#x27;)?&#x27;&amp;&#x27;:&#x27;?&#x27;)+&#x27;action=bezetting_data&amp;_=&#x27;+Date.now();
     if(lain){const [y,m,t]=k.split(&#x27;-&#x27;);url+=&#x27;&amp;tgl=&#x27;+(+t)+&#x27;&amp;bln=&#x27;+(+m)+&#x27;&amp;thn=&#x27;+y}
+    try{if(parent.siapIzinQS)url+=await parent.siapIzinQS()}catch(e){}
     const r=await fetch(url),j=await r.json();
     if(no!==minta)return;
     let hasil;
@@ -741,7 +799,7 @@ function tampil(k,h){
 }
 $(&#x27;#nvP&#x27;).onclick=()=&gt;geser(-1);$(&#x27;#nvN&#x27;).onclick=()=&gt;geser(1);$(&#x27;#nvT&#x27;).onclick=()=&gt;setTanggal(hariIni());
 $(&#x27;#nvD&#x27;).onchange=e=&gt;setTanggal(e.target.value);
-navUi();if(!API)$(&#x27;#nav&#x27;).style.display=&#x27;none&#x27;;
+navUi();if(!API)$(&#x27;#nav&#x27;).style.display=&#x27;none&#x27;;try{const sd=parent.parent&amp;&amp;parent.parent.SIAP_DASH;if(sd&amp;&amp;sd.mode===&#x27;layar&#x27;)$(&#x27;#nav&#x27;).style.display=&#x27;none&#x27;}catch(e){}
 if(API)DATA=[emptyDay()];
 di=pickDay();scale();build();setInterval(tick,1000);tick();load();setInterval(load,180000);
 if(window.ResizeObserver)new ResizeObserver(()=&gt;fitAll()).observe($(&#x27;#pages&#x27;));
@@ -943,20 +1001,30 @@ document.fonts&amp;&amp;document.fonts.ready.then(()=&gt;{fitAll()});
         </div>
 
         <div class="cmd-bottom">
-          <div class="glass-panel cmd-attention">
-            <div class="cmd-panel-title">Perhatian Manajemen</div>
-            <div class="cmd-panel-sub">Klik untuk membuka modul terkait</div>
-            <div id="attentionList"></div>
+          <div class="glass-panel" id="agendaPanel">
+            <div class="ag-head"><div class="cmd-panel-title">Agenda Kegiatan</div><div class="cmd-panel-sub" id="agendaSub">Memuat agenda…</div></div>
+            <div class="ag-list" id="agendaList"></div>
           </div>
-          <div class="glass-panel">
-            <div class="cmd-panel-title">Mitra &amp; Slot MUX</div>
-            <div class="cmd-panel-sub">Ringkasan jaringan transmisi Sumsel</div>
-            <div class="cmd-mini-stat"><span class="cms-label">Total Site</span><span class="cms-val" id="berandaKpiTransTotal">–</span></div>
-            <div class="cmd-mini-stat"><span class="cms-label">Mitra MUX Unik</span><span class="cms-val" id="berandaKpiMitra">–</span></div>
-            <div class="cmd-mini-stat"><span class="cms-label">Slot Status</span><span class="cms-val" id="berandaKpiSlot">–</span></div>
+          <div class="glass-panel" id="prestasiPanel">
+            <div class="ps-head"><div class="cmd-panel-title">Prestasi &amp; Penghargaan</div><div class="cmd-panel-sub" id="prestasiSub">TVRI Sumatera Selatan</div><button class="ps-btn" id="hofBuka" type="button">Lihat semua ›</button></div>
+            <div class="ps-wrap" id="prestasiWrap"></div>
+            <div class="ps-dots" id="prestasiDots"></div>
+          </div>
+          <!-- panel lama: disembunyikan (tetap ada agar skrip lama tidak error) -->
+          <div class="siap-hidden">
+            <div id="attentionList"></div>
+            <span id="berandaKpiTransTotal"></span><span id="berandaKpiMitra"></span><span id="berandaKpiSlot"></span>
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="hofModal" role="dialog" aria-label="Semua prestasi">
+    <div class="hof-box">
+      <div class="hof-top"><div class="ps-ikon JUARA" id="hofIkon"></div><h2>Prestasi &amp; Pencapaian TVRI Sumatera Selatan</h2><button class="x" id="hofTutup" type="button">Tutup ✕</button></div>
+      <div class="hof-sub" id="hofSub"></div>
+      <div id="hofIsi"></div>
     </div>
   </div>
 
@@ -1493,13 +1561,19 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzM6KT1l2Pwb87WYRyNcp6A
 // Apps Script Web App kadang gagal sesaat (404/500) kalau menerima beberapa
 // request bersamaan dalam waktu berdekatan — bukan berarti URL/deploy salah.
 // Helper ini otomatis mencoba ulang beberapa kali sebelum benar-benar dianggap gagal.
+/* SIAP: bukti izin untuk "satpam" Apps Script — sesi login SIAP (siap_token) atau kode layar TV (layar).
+   Disediakan oleh SIAP (window induk). Dibuka di luar SIAP -> kosong (Apps Script yang menentukan boleh/tidak). */
+async function siapIzinQS(){
+  try{ const d = window.parent && window.parent !== window && window.parent.SIAP_DASH; return d ? (await d.izinParam()) || '' : ''; }catch(e){ return ''; }
+}
+window.siapIzinQS = siapIzinQS;
 async function fetchJsonWithRetry(url, retries = 2, delayMs = 700){
   let lastErr;
   for(let attempt = 0; attempt <= retries; attempt++){
     try{
       // cache:'no-store' + parameter unik supaya browser TIDAK PERNAH menyajikan
       // ulang respons lama (mis. pesan error dari sebelum Apps Script di-redeploy).
-      const bustedUrl = url + (url.includes('?') ? '&' : '?') + '_ts=' + Date.now();
+      const bustedUrl = url + (url.includes('?') ? '&' : '?') + '_ts=' + Date.now() + (await siapIzinQS());
       const res = await fetch(bustedUrl, { cache: 'no-store' });
       if(!res.ok) throw new Error('HTTP ' + res.status);
       const json = await res.json();
@@ -1576,7 +1650,7 @@ async function testKoneksiAPI(){
     return;
   }
   try{
-    const res = await fetch(`${API_URL}?action=ping&_ts=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch(`${API_URL}?action=ping&_ts=${Date.now()}${await siapIzinQS()}`, { cache: 'no-store' });
     if(!res.ok) throw new Error('HTTP ' + res.status);
     const json = await res.json();
     if(json.error) throw new Error(json.error);
@@ -3972,6 +4046,138 @@ async function startDashboardData(){
 // data begitu halaman dibuka, tidak perlu autentikasi apa pun di sisi frontend.
 startDashboardData();
 initHologramPanZoom();
+</script>
+
+<script>
+/* ===================== SIAP: Agenda, Prestasi, Mode Layar (Des 2026) ===================== */
+(function(){
+  const SIAP = (()=>{ try{ return window.parent !== window ? window.parent.SIAP_DASH : null }catch(e){ return null } })();
+  if(SIAP && SIAP.mode === 'layar') document.documentElement.classList.add('siap-layar');
+  // aktivitas di dashboard dihitung sebagai aktivitas SIAP (supaya tidak logout saat sedang melihat dashboard)
+  let tAkt = 0;
+  ['mousemove','keydown','click','touchstart','wheel'].forEach(ev => addEventListener(ev, () => {
+    const n = Date.now(); if(n - tAkt < 15000) return; tAkt = n;
+    try{ window.parent.siapAktif && window.parent.siapAktif() }catch(e){}
+  }, {passive:true}));
+
+  const IKON = {
+    JUARA: '<svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+    PENGHARGAAN: '<svg viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></svg>',
+    SERTIFIKAT: '<svg viewBox="0 0 24 24"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></svg>'
+  };
+  const TINGKAT = {INTERNAL:'Internal TVRI',KABUPATEN_KOTA:'Kabupaten/Kota',PROVINSI:'Provinsi',REGIONAL:'Regional',NASIONAL:'Nasional',INTERNASIONAL:'Internasional'};
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const wib = (iso, opt) => new Date(iso).toLocaleString('id-ID', Object.assign({timeZone:'Asia/Jakarta'}, opt));
+  const tglWib = iso => wib(iso, {year:'numeric', month:'2-digit', day:'2-digit'}); // dd/mm/yyyy
+  const hariKe = iso => { const [d,m,y] = tglWib(iso).split('/').map(Number); return Date.UTC(y, m-1, d) / 86400000; };
+
+  let AGENDA = [], PRESTASI = [], psIdx = 0, psTimer = null;
+
+  function statusAgenda(a, now){
+    const mulai = new Date(a.mulai).getTime(), selesai = new Date(a.selesai).getTime();
+    if(now >= mulai && now < selesai) return {live:true, teks:'<i></i>Sedang berlangsung'};
+    const dh = hariKe(a.mulai) - hariKe(new Date(now).toISOString());
+    const jam = wib(a.mulai, {hour:'2-digit', minute:'2-digit'});
+    if(a.jenis === 'RUTIN'){
+      if(dh === 0) return {teks:'Hari ini · ' + jam};
+      if(dh === 1) return {teks:'Besok · ' + jam};
+      return {teks: wib(a.mulai, {weekday:'long'}) + ' · ' + jam};
+    }
+    if(dh === 0) return {teks:'<b>Hari ini</b> ' + jam};
+    if(dh === 1) return {teks:'<b>Besok</b> ' + jam};
+    return {teks:'<b>H-' + dh + '</b> hari lagi'};
+  }
+  function renderAgenda(){
+    const el = document.getElementById('agendaList'), sub = document.getElementById('agendaSub');
+    if(!el) return;
+    const now = Date.now();
+    const aktif = AGENDA.filter(a => new Date(a.selesai).getTime() > now)
+      .sort((a,b) => new Date(a.mulai) - new Date(b.mulai));
+    // event besar didahulukan bila waktunya berdekatan: tampilkan maks 4
+    const tampil = aktif.slice(0, 4);
+    if(!tampil.length){ el.innerHTML = '<div class="ag-empty">Belum ada agenda terdekat.</div>'; el.style.display='block'; sub.textContent = 'Agenda TVRI Sumatera Selatan'; return; }
+    el.style.display = '';
+    sub.textContent = aktif.length > 4 ? `${aktif.length} agenda mendatang · 4 terdekat` : 'Agenda terdekat TVRI Sumatera Selatan';
+    el.innerHTML = tampil.map(a => {
+      const st = statusAgenda(a, now);
+      const tgl = wib(a.mulai, {weekday:'short', day:'numeric', month:'short'});
+      const multi = tglWib(a.mulai) !== tglWib(a.selesai) ? ' – ' + wib(a.selesai, {day:'numeric', month:'short'}) : '';
+      return `<div class="ag-card ${a.jenis === 'EVENT' ? 'event' : ''} ${st.live ? 'live' : ''}">
+        <span class="ag-tipe">${a.jenis === 'EVENT' ? 'EVENT' : 'RUTIN'}</span>
+        <div class="ag-cd">${st.teks}</div>
+        <div class="ag-judul">${esc(a.judul)}</div>
+        <div class="ag-meta">${esc(tgl + multi)}${a.tempat ? ' · ' + esc(a.tempat) : ''}</div>
+      </div>`;
+    }).join('');
+  }
+  function urutPrestasi(){
+    // sorotan: semua Unggulan + 3 terbaru (tanpa dobel)
+    const ungg = PRESTASI.filter(p => p.unggulan);
+    const baru = PRESTASI.filter(p => !p.unggulan).slice(0, 3);
+    return ungg.concat(baru);
+  }
+  const metaPrestasi = p => [p.peringkat, TINGKAT[p.tingkat], p.pemberi].filter(Boolean).map(esc).join(' · ');
+  function renderPrestasi(){
+    const wrap = document.getElementById('prestasiWrap'), dots = document.getElementById('prestasiDots');
+    if(!wrap) return;
+    const list = urutPrestasi();
+    clearInterval(psTimer);
+    document.getElementById('prestasiSub').textContent = PRESTASI.length ? `${PRESTASI.length} pencapaian tercatat` : 'TVRI Sumatera Selatan';
+    document.getElementById('hofBuka').style.display = PRESTASI.length ? '' : 'none';
+    if(!list.length){ wrap.innerHTML = '<div class="ps-empty">Belum ada prestasi yang ditampilkan.</div>'; dots.innerHTML = ''; return; }
+    wrap.innerHTML = list.map((p,i) => `<div class="ps-slide ${i===0?'on':''}">
+        <div class="ps-ikon ${p.jenis}">${IKON[p.jenis] || IKON.PENGHARGAAN}</div>
+        <div class="ps-txt">${p.unggulan ? '<div class="ps-unggul">★ UNGGULAN</div>' : ''}
+          <div class="ps-judul">${esc(p.judul)}</div>
+          <div class="ps-meta">${metaPrestasi(p)}</div>
+          <div class="ps-meta">${esc([p.penerima, p.tanggal ? new Date(p.tanggal+'T00:00:00').getFullYear() : ''].filter(Boolean).join(' · '))}</div></div>
+      </div>`).join('');
+    dots.innerHTML = list.length > 1 ? list.map((_,i) => `<span class="${i===0?'on':''}"></span>`).join('') : '';
+    psIdx = 0;
+    if(list.length > 1) psTimer = setInterval(() => {
+      const sl = wrap.querySelectorAll('.ps-slide'), dt = dots.querySelectorAll('span');
+      if(!sl.length) return;
+      sl[psIdx].classList.remove('on'); dt[psIdx] && dt[psIdx].classList.remove('on');
+      psIdx = (psIdx + 1) % sl.length;
+      sl[psIdx].classList.add('on'); dt[psIdx] && dt[psIdx].classList.add('on');
+    }, 7000);
+  }
+  function renderHof(){
+    const isi = document.getElementById('hofIsi');
+    document.getElementById('hofIkon').innerHTML = IKON.JUARA;
+    document.getElementById('hofSub').textContent = `${PRESTASI.length} pencapaian · Juara, penghargaan, dan sertifikat yang diterima TVRI Sumatera Selatan`;
+    const perTahun = {};
+    PRESTASI.forEach(p => { const t = p.tanggal ? p.tanggal.slice(0,4) : 'Lainnya'; (perTahun[t] = perTahun[t] || []).push(p); });
+    isi.innerHTML = Object.keys(perTahun).sort().reverse().map(t => `<div class="hof-th">${esc(t)}</div><div class="hof-grid">` +
+      perTahun[t].map(p => `<div class="hof-card"><div class="ps-ikon ${p.jenis}">${IKON[p.jenis]}</div><div class="ps-txt">
+        ${p.unggulan ? '<div class="ps-unggul">★ UNGGULAN</div>' : ''}<div class="ps-judul">${esc(p.judul)}</div>
+        <div class="ps-meta">${metaPrestasi(p)}</div><div class="ps-meta">${esc(p.penerima || '')}</div></div></div>`).join('') + '</div>').join('');
+  }
+  async function muatInfo(){
+    const sub = document.getElementById('agendaSub');
+    if(!SIAP || !SIAP.info){
+      if(sub) sub.textContent = 'Buka dashboard melalui SIAP untuk melihat agenda';
+      document.getElementById('agendaList').innerHTML = '<div class="ag-empty">Agenda & prestasi tampil bila dashboard dibuka dari SIAP.</div>';
+      document.getElementById('prestasiWrap').innerHTML = '<div class="ps-empty">—</div>';
+      document.getElementById('hofBuka').style.display = 'none';
+      return;
+    }
+    try{
+      const d = await SIAP.info();
+      if(!d || d.ok === false){ if(sub) sub.textContent = (d && d.pesan) || 'Agenda belum bisa dimuat'; return; }
+      AGENDA = d.agenda || []; PRESTASI = d.prestasi || [];
+      renderAgenda(); renderPrestasi();
+    }catch(e){ if(sub) sub.textContent = 'Agenda belum bisa dimuat'; }
+  }
+  document.getElementById('hofBuka').addEventListener('click', () => { renderHof(); document.getElementById('hofModal').classList.add('on'); });
+  document.getElementById('hofTutup').addEventListener('click', () => document.getElementById('hofModal').classList.remove('on'));
+  document.getElementById('hofModal').addEventListener('click', e => { if(e.target.id === 'hofModal') e.currentTarget.classList.remove('on'); });
+  addEventListener('keydown', e => { if(e.key === 'Escape') document.getElementById('hofModal').classList.remove('on'); });
+  muatInfo();
+  setInterval(renderAgenda, 30000);          // status "H-1 / Hari ini / Berlangsung" & hilang otomatis
+  setInterval(muatInfo, 5 * 60 * 1000);      // data baru tiap 5 menit
+  window.siapMuatInfo = muatInfo;
+})();
 </script>
 </body>
 </html>

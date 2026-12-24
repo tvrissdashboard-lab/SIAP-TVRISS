@@ -3,7 +3,7 @@ import {
   Pegawai, UserAccount, PengajuanPelatihan, ApprovalHistoryItem, AuditLogItem, Role, SubmissionStatus, SertifikatPelatihan, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege, KatimAccessRecord, KasubagAccessRecord, getTimPegawai, PengajuanCuti, LiburNasional, SaldoCutiAwal
 } from './types';
 import { Storage, namaBrowser } from './lib/storage';
-import { SessionManager } from './lib/session';
+import { SessionManager, PERINGATAN_SESI_MS } from './lib/session';
 import { supabase } from './lib/supabase';
 import { demoAktif, onDemoBerubah, personaDemo, keluarDemo } from './lib/demo';
 import { DemoBar } from './components/DemoBar';
@@ -31,6 +31,8 @@ import { hariIniISO } from './lib/cutiRules';
 import { DataProduksi, RingkasProduksi } from './lib/produksi';
 const ProsesCutiAdminView = lazy(() => import('./components/ProsesCutiAdminView').then(m => ({ default: m.ProsesCutiAdminView })));
 import { NewFeatureBanner } from './components/NewFeatureBanner';
+const InfoDashboardView = lazy(() => import('./components/InfoDashboardView').then(m => ({ default: m.InfoDashboardView })));
+const LayarView = lazy(() => import('./components/LayarView').then(m => ({ default: m.LayarView })));
 const DashboardTvrissView = lazy(() => import('./components/DashboardTvrissView').then(m => ({ default: m.DashboardTvrissView })));
 const ProduksiView = lazy(() => import('./components/produksi/ProduksiView').then(m => ({ default: m.ProduksiView })));
 const KelolaProduksiView = lazy(() => import('./components/produksi/KelolaProduksiView').then(m => ({ default: m.KelolaProduksiView })));
@@ -137,7 +139,7 @@ function MainAppContent() {
       return;
     }
     if (!SessionManager.getValidSession()) {
-      // Sesi tersimpan, tetapi sudah lebih dari 15 menit tanpa aktivitas
+      // Sesi tersimpan, tetapi sudah lebih dari 60 menit tanpa aktivitas
       await Storage.keluar();
       setCurrentUser(null);
       return;
@@ -261,8 +263,9 @@ function MainAppContent() {
     }
   }, [currentUser, pegawaiList]);
 
-  // Inactivity session timer & auto-logout monitor (15 minutes)
+  // Logout otomatis setelah 60 menit tanpa aktivitas, dengan peringatan 2 menit sebelumnya
   const lastInteractionRef = useRef<number>(Date.now());
+  const [sisaSesiDetik, setSisaSesiDetik] = useState<number | null>(null);
   useEffect(() => {
     if (!currentUser) return;
 
@@ -273,18 +276,23 @@ function MainAppContent() {
 
     const activityEvents = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'];
     activityEvents.forEach(evt => window.addEventListener(evt, handleUserActivity));
+    // aktivitas di dalam Dashboard (iframe) juga dihitung
+    (window as any).siapAktif = handleUserActivity;
 
     const timeoutCheckInterval = setInterval(() => {
       const activeSession = SessionManager.getValidSession();
+      const sisa = SessionManager.sisaMs();
+      setSisaSesiDetik(activeSession && sisa !== null && sisa <= PERINGATAN_SESI_MS ? Math.max(0, Math.ceil(sisa / 1000)) : null);
       if (!activeSession) {
-        console.warn('[SESSION TIMEOUT] Inactivity limit reached (15 minutes). Auto-logging out user.');
+        setSisaSesiDetik(null);
+        console.warn('[SESSION TIMEOUT] Inactivity limit reached (60 minutes). Auto-logging out user.');
         
         Storage.addAuditLog({
           userId: currentUser.id,
           userName: currentPegawai?.nama || currentUser.username,
           action: 'AUTO_LOGOUT',
           module: 'AUTH',
-          description: 'Sesi berakhir otomatis karena tidak ada aktivitas selama 15 menit',
+          description: 'Sesi berakhir otomatis karena tidak ada aktivitas selama 60 menit',
           status: 'SUCCESS'
         });
 
@@ -292,12 +300,13 @@ function MainAppContent() {
         Storage.keluar();
         setCurrentUser(null);
         setCurrentPegawai(null);
-        setSessionTimeoutMessage('Sesi login Anda telah berakhir karena tidak ada aktivitas selama 15 menit. Silakan login kembali.');
+        setSessionTimeoutMessage('Sesi login Anda telah berakhir karena tidak ada aktivitas selama 60 menit. Silakan login kembali.');
       }
-    }, 10000); // Check every 10 seconds
+    }, 1000); // cek tiap detik (hitung mundur peringatan)
 
     return () => {
       activityEvents.forEach(evt => window.removeEventListener(evt, handleUserActivity));
+      if ((window as any).siapAktif === handleUserActivity) delete (window as any).siapAktif;
       clearInterval(timeoutCheckInterval);
     };
   }, [currentUser, currentPegawai]);
@@ -834,6 +843,10 @@ function MainAppContent() {
 
               {activeTab === 'demo' && userRole === 'SUPER_ADMIN' && !demoAktif() && <DemoView />}
 
+              {activeTab === 'info_dashboard' && (userRole === 'SUPER_ADMIN' || userRole === 'ADMIN_SDM') && !demoAktif() && (
+                <InfoDashboardView isSuperAdmin={userRole === 'SUPER_ADMIN'} onShowSuccess={triggerSuccessNotification} />
+              )}
+
               {activeTab === 'produksi_admin' && isTabAllowed('produksi_admin', userRole) && (
                 <KelolaProduksiView currentPegawai={currentPegawai} namaPengguna={currentPegawai?.nama || (currentUser?.role === 'ADMIN_PRODUKSI' ? 'Admin Produksi' : currentUser?.username || 'Admin')}
                   ringkas={ringkasProduksi} pegawaiList={pegawaiList} katimRecords={katimRecords}
@@ -1090,11 +1103,29 @@ function MainAppContent() {
           </div>
         );
       })()}
+
+      {currentUser && sisaSesiDetik !== null && (
+        <div className="fixed inset-0 z-[300] bg-slate-900/50 flex items-center justify-center p-4" role="alertdialog" aria-label="Sesi akan berakhir">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center">
+            <div className="text-4xl font-extrabold text-blue-900 tabular-nums">{Math.floor(sisaSesiDetik / 60)}:{String(sisaSesiDetik % 60).padStart(2, '0')}</div>
+            <h3 className="font-extrabold text-slate-900 mt-2">Masih di sana?</h3>
+            <p className="text-xs text-slate-600 mt-1">Anda akan keluar otomatis karena tidak ada aktivitas hampir 60 menit. Pekerjaan yang belum disimpan bisa hilang.</p>
+            <div className="flex gap-2 justify-center mt-4">
+              <button onClick={() => { SessionManager.updateActivity(); setSisaSesiDetik(null); }} className="bg-blue-900 hover:bg-blue-800 text-white font-bold text-sm px-5 py-2 rounded-xl cursor-pointer">Tetap masuk</button>
+              <button onClick={handleLogout} className="text-slate-600 border border-slate-300 font-bold text-sm px-4 py-2 rounded-xl cursor-pointer">Keluar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
+const KODE_LAYAR = (() => { try { return new URLSearchParams(window.location.search).get('layar'); } catch { return null; } })();
+
 export default function App() {
+  // Mode Layar (TV lobi): Beranda dashboard saja, tanpa login
+  if (KODE_LAYAR) return <Suspense fallback={null}><LayarView token={KODE_LAYAR} /></Suspense>;
   return (
     <DropdownProvider>
       <MainAppContent />

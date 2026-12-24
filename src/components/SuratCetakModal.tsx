@@ -150,7 +150,7 @@ export const SuratCetakModal: React.FC<SuratCetakModalProps> = ({ submission, on
           </div>
 
           <p className="text-justify leading-relaxed">
-            Demikian surat rekomendasi dan tugas ini diterbitkan melalui Sistem Informasi & Administrasi Pelatihan (WEB SIAP SUMSEL) untuk dilaksanakan dengan penuh rasa tanggung jawab, serta melaporkan hasil pelaksanaan kegiatan kepada Kepala Stasiun setelah tugas selesai.
+            Demikian surat rekomendasi dan tugas ini diterbitkan melalui Sistem Informasi Akselerasi Pelayanan (WEB SIAP SUMSEL) untuk dilaksanakan dengan penuh rasa tanggung jawab, serta melaporkan hasil pelaksanaan kegiatan kepada Kepala Stasiun setelah tugas selesai.
           </p>
 
           {/* Signature Block */}

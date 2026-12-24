@@ -1,5 +1,25 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, ArrowLeft } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { DataInfo } from '../lib/infoDashboard';
+
+/**
+ * Jembatan SIAP -> dashboard (dibaca oleh public/dashboard-tvriss/index.html lewat window.parent.SIAP_DASH):
+ *  - izinParam(): bukti izin yang ditempel ke setiap permintaan ke Apps Script ("satpam" Apps Script mengeceknya)
+ *  - info(): agenda & prestasi dari Supabase
+ */
+export function pasangJembatanDashboard(layar?: string | null) {
+  (window as any).SIAP_DASH = layar
+    ? { mode: 'layar', izinParam: async () => '&layar=' + encodeURIComponent(layar), info: () => DataInfo.infoDashboard(layar) }
+    : {
+        mode: 'login',
+        izinParam: async () => {
+          try { const { data } = await supabase.auth.getSession(); const t = data.session?.access_token; return t ? '&siap_token=' + encodeURIComponent(t) : ''; }
+          catch { return ''; }
+        },
+        info: () => DataInfo.infoDashboard(null),
+      };
+}
 
 interface DashboardTvrissViewProps {
   onBack: () => void;
@@ -29,6 +49,7 @@ interface DashboardTvrissViewProps {
  * supaya tampilan & fungsinya identik dengan versi final yang sudah dirapikan.
  */
 export const DashboardTvrissView: React.FC<DashboardTvrissViewProps> = ({ onBack }) => {
+  pasangJembatanDashboard(null); // dipasang sebelum iframe memuat
   const [reloadKey, setReloadKey] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const frameRef = useRef<HTMLIFrameElement>(null);

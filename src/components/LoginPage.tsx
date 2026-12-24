@@ -129,7 +129,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         <div className="max-w-7xl mx-auto flex items-center justify-between text-xs text-blue-200">
           <div className="flex items-center space-x-2 font-medium">
             <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-            <span className="hidden sm:inline">Sistem Informasi Administrasi Pelatihan • TVRI Stasiun Sumatera Selatan</span>
+            <span className="hidden sm:inline">Sistem Informasi Akselerasi Pelayanan • TVRI Stasiun Sumatera Selatan</span>
             <span className="sm:hidden font-bold text-white">SIAP TVRI SUMSEL</span>
           </div>
           <div className="flex items-center space-x-2 bg-blue-900/60 border border-blue-700/50 px-2.5 py-1 rounded-full text-[11px] font-bold text-amber-300">
@@ -151,7 +151,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 SIAP
               </h1>
               <p className="text-xs font-extrabold text-blue-900 tracking-wide mt-0.5">
-                Sistem Informasi Administrasi Pelatihan
+                Sistem Informasi Akselerasi Pelayanan
               </p>
               <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
                 TVRI Stasiun Sumatera Selatan

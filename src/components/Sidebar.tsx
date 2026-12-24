@@ -1,8 +1,8 @@
 import React from 'react';
-import { LayoutDashboard, Users, FileText, CheckSquare, History, Settings as SettingsIcon, Award, FileCheck, ShieldCheck, Crown, Key, Sparkles, BarChart3, UserCog, CalendarPlus, ClipboardCheck, Wallet, FileCheck2, CalendarDays, Clapperboard, Settings2, FlaskConical } from 'lucide-react';
+import { LayoutDashboard, Users, FileText, CheckSquare, History, Settings as SettingsIcon, Award, FileCheck, ShieldCheck, Crown, Key, Sparkles, BarChart3, UserCog, CalendarPlus, ClipboardCheck, Wallet, FileCheck2, CalendarDays, Clapperboard, Settings2, FlaskConical, CalendarHeart } from 'lucide-react';
 import { Role, UserAccount, Pegawai, KepalaStasiunAccessRecord, checkHasKepalaStasiunPrivilege } from '../types';
 
-export type ActiveTab = 'dashboard' | 'dashboard_tvriss' | 'pegawai' | 'pengajuan' | 'approval' | 'sertifikat_pelatihan' | 'sertifikat_pegawai' | 'audit_log' | 'settings' | 'hak_akses_kepsta' | 'hak_akses_cuti' | 'pengajuan_cuti' | 'persetujuan_cuti' | 'saldo_cuti' | 'proses_cuti' | 'kalender_cuti' | 'manajemen_password' | 'produksi' | 'produksi_admin' | 'demo';
+export type ActiveTab = 'dashboard' | 'dashboard_tvriss' | 'pegawai' | 'pengajuan' | 'approval' | 'sertifikat_pelatihan' | 'sertifikat_pegawai' | 'audit_log' | 'settings' | 'hak_akses_kepsta' | 'hak_akses_cuti' | 'pengajuan_cuti' | 'persetujuan_cuti' | 'saldo_cuti' | 'proses_cuti' | 'kalender_cuti' | 'manajemen_password' | 'produksi' | 'produksi_admin' | 'demo' | 'info_dashboard';
 
 type MenuGroup = 'MENU_UTAMA' | 'MONITORING' | 'PELATIHAN' | 'CUTI' | 'PRODUKSI' | 'ADMINISTRASI';
 
@@ -88,6 +88,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       badge: null,
       isNew: true,
       show: true,
+      group: 'MONITORING',
+    },
+    {
+      id: 'info_dashboard',
+      label: 'Agenda & Prestasi',
+      icon: CalendarHeart,
+      badge: null,
+      isNew: true,
+      show: isAdmin,
       group: 'MONITORING',
     },
     {
@@ -319,7 +328,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span>TVRI SUMSEL SIAP</span>
           </div>
           <p className="text-[10px] text-slate-500 leading-relaxed">
-            Sistem Informasi & Administrasi Pelatihan Pegawai TVRI Stasiun Sumatera Selatan.
+            Sistem Informasi Akselerasi Pelayanan TVRI Stasiun Sumatera Selatan.
           </p>
         </div>
       </div>

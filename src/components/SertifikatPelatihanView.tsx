@@ -237,7 +237,7 @@ export const SertifikatPelatihanView: React.FC<SertifikatPelatihanViewProps> = (
       .join('\n');
 
     // Versi teks polos untuk fallback mailto: (menyertakan salam sendiri, karena tidak ada template pembungkus)
-    const bodyText = `Yth. ${currentPegawai.nama},\n\nBerikut ringkasan Portofolio Pelatihan Anda pada Sistem Informasi & Administrasi Pelatihan (SIAP) TVRI Sumatera Selatan:\n\nTotal Pelatihan Diikuti: ${totalPelatihan} Program\nTotal Sertifikat Disetujui: ${totalSertifikatDisetujui} Sertifikat\nTotal Jam Pelatihan: ${totalJamPelatihan} JP\n\nRiwayat Pelatihan:\n${bodySummary || '- Belum ada riwayat pelatihan yang terdaftar.'}\n\nUntuk berkas PDF lengkap, silakan gunakan tombol "Download PDF" pada portal SIAP.\n\nSalam,\nSistem SIAP TVRI Sumatera Selatan`;
+    const bodyText = `Yth. ${currentPegawai.nama},\n\nBerikut ringkasan Portofolio Pelatihan Anda pada Sistem Informasi Akselerasi Pelayanan (SIAP) TVRI Sumatera Selatan:\n\nTotal Pelatihan Diikuti: ${totalPelatihan} Program\nTotal Sertifikat Disetujui: ${totalSertifikatDisetujui} Sertifikat\nTotal Jam Pelatihan: ${totalJamPelatihan} JP\n\nRiwayat Pelatihan:\n${bodySummary || '- Belum ada riwayat pelatihan yang terdaftar.'}\n\nUntuk berkas PDF lengkap, silakan gunakan tombol "Download PDF" pada portal SIAP.\n\nSalam,\nSistem SIAP TVRI Sumatera Selatan`;
 
     // Versi HTML rapi untuk EmailJS (TANPA salam "Yth. ..." karena sudah ada di template EmailJS itu sendiri)
     const rowsHtml = combinedTrainingList.length
@@ -253,7 +253,7 @@ export const SertifikatPelatihanView: React.FC<SertifikatPelatihanViewProps> = (
 
     const bodyHtml = `
       <div style="font-family:Arial,Helvetica,sans-serif;color:#0f172a;line-height:1.6;max-width:640px;">
-        <p style="margin:0 0 14px;">Berikut ringkasan <strong>Portofolio Pelatihan</strong> Anda pada Sistem Informasi &amp; Administrasi Pelatihan (SIAP) TVRI Sumatera Selatan:</p>
+        <p style="margin:0 0 14px;">Berikut ringkasan <strong>Portofolio Pelatihan</strong> Anda pada Sistem Informasi Akselerasi Pelayanan (SIAP) TVRI Sumatera Selatan:</p>
 
         <table style="border-collapse:collapse;width:100%;margin-bottom:16px;" cellpadding="0" cellspacing="0">
           <tr>
@@ -878,7 +878,7 @@ export const SertifikatPelatihanView: React.FC<SertifikatPelatihanViewProps> = (
                       <TvriSumselLogo className="h-10" badge={false} />
                       <div>
                         <p className="text-xs font-black text-slate-900 uppercase">LPP TVRI Stasiun Sumatera Selatan</p>
-                        <p className="text-[10px] text-slate-500">Sistem Informasi & Administrasi Pelatihan (SIAP)</p>
+                        <p className="text-[10px] text-slate-500">Sistem Informasi Akselerasi Pelayanan (SIAP)</p>
                       </div>
                     </div>
                     <div className="text-right">

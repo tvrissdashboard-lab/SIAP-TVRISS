@@ -1,5 +1,5 @@
 /**
- * Pencatat AKTIVITAS untuk logout otomatis setelah 15 menit tidak aktif.
+ * Pencatat AKTIVITAS untuk logout otomatis setelah 60 menit tidak aktif.
  *
  * Catatan keamanan: file ini TIDAK lagi menentukan siapa yang sedang login.
  * Identitas pengguna kini berasal dari sesi Supabase Auth (token bertanda
@@ -12,7 +12,9 @@ export interface SessionData {
 }
 
 const SESSION_KEY = 'siap_sumsel_aktivitas_v2';
-export const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 menit
+export const INACTIVITY_TIMEOUT_MS = 60 * 60 * 1000; // 60 menit
+/** Peringatan "Masih di sana?" muncul sekian lama sebelum logout otomatis */
+export const PERINGATAN_SESI_MS = 2 * 60 * 1000;
 
 const baca = (): SessionData | null => {
   try {
@@ -41,7 +43,7 @@ export const SessionManager = {
     if (s) { s.lastActivityTime = Date.now(); tulis(s); }
   },
 
-  /** null bila belum pernah dicatat atau sudah lewat 15 menit tanpa aktivitas. */
+  /** null bila belum pernah dicatat atau sudah lewat 60 menit tanpa aktivitas. */
   getValidSession(): SessionData | null {
     const s = baca();
     if (!s) return null;
@@ -50,6 +52,12 @@ export const SessionManager = {
       return null;
     }
     return s;
+  },
+
+  /** Sisa waktu (ms) sebelum logout otomatis; null bila tidak ada sesi tercatat. */
+  sisaMs(): number | null {
+    const s = baca();
+    return s ? INACTIVITY_TIMEOUT_MS - (Date.now() - s.lastActivityTime) : null;
   },
 
   clearSession() {

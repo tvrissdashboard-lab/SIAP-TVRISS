@@ -189,7 +189,7 @@ export async function generatePortfolioPDF(pegawai: Pegawai, trainingList: Portf
   doc.setFontSize(7.5);
   doc.setTextColor(...SLATE);
   const disclaimer = doc.splitTextToSize(
-    'Dokumen Portofolio Pelatihan ini diterbitkan secara sah melalui Sistem Informasi & Administrasi Pelatihan (SIAP) LPP TVRI Stasiun Sumatera Selatan dan dapat dipergunakan sebagai lampiran pendukung Sasaran Kinerja Pegawai (SKP), kenaikan pangkat, atau administrasi SDM lainnya.',
+    'Dokumen Portofolio Pelatihan ini diterbitkan secara sah melalui Sistem Informasi Akselerasi Pelayanan (SIAP) LPP TVRI Stasiun Sumatera Selatan dan dapat dipergunakan sebagai lampiran pendukung Sasaran Kinerja Pegawai (SKP), kenaikan pangkat, atau administrasi SDM lainnya.',
     pageWidth - marginX * 2
   );
   doc.text(disclaimer, marginX, y);
@@ -248,7 +248,7 @@ export async function generateCertificateSummaryPDF(cert: SertifikatPelatihan): 
   doc.setFontSize(7.5);
   doc.setTextColor(...SLATE);
   const disclaimer = doc.splitTextToSize(
-    'Dokumen ini merupakan ringkasan arsip sertifikat digital pada portal Sistem Informasi & Administrasi Pelatihan (SIAP) LPP TVRI Stasiun Sumatera Selatan. Untuk berkas sertifikat asli, silakan hubungi Admin apabila belum diunggah ke sistem.',
+    'Dokumen ini merupakan ringkasan arsip sertifikat digital pada portal Sistem Informasi Akselerasi Pelayanan (SIAP) LPP TVRI Stasiun Sumatera Selatan. Untuk berkas sertifikat asli, silakan hubungi Admin apabila belum diunggah ke sistem.',
     pageWidth - marginX * 2
   );
   doc.text(disclaimer, marginX, y);

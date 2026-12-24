@@ -1,6 +1,6 @@
 # SIAP TVRI Sumsel
 
-**Sistem Informasi Administrasi Pelatihan — LPP TVRI Stasiun Sumatera Selatan**
+**Sistem Informasi Akselerasi Pelayanan — LPP TVRI Stasiun Sumatera Selatan**
 
 SIAP adalah portal internal tempat seluruh pegawai TVRI Stasiun Sumatera Selatan mengurus administrasi kepegawaian. Visinya *one gate system*: satu pintu untuk pengajuan, persetujuan, dan pemantauan, dari pegawai sampai Kepala Stasiun.
 
@@ -106,6 +106,11 @@ Jalankan berkas di folder `migrations/` **berurutan** lewat Supabase Dashboard �
 | `020_produksi_ppk_program.sql` | Penanda tangan PPK-Program (Katim PP, dipilih UM) & Bendahara bisa melihat pengajuan yang harus ia TTE |
 | `021_akun_super_admin.sql` | Akun `superadmin` (SUPER_ADMIN, melihat semua fitur + Mode Demo); hanya Super Admin yang boleh mengubah akun/peran Super Admin & Admin Produksi |
 | `022_produksi_revisi_rab_pajak_gelar.sql` | Revisi produksi: Live/Rekaman & tanggal siaran, RAB A–D, Treatment, foto geotag wajib, bukti potong pajak, Nomor BKU wajib, peran Produser & Operator Pajak, gelar pendidikan pegawai |
+| `023a_cek_data_uji_cuti.sql` | **Hanya melihat** daftar pengajuan cuti uji coba (lewat aplikasi, dibuat sebelum 31 Des 2026) yang akan dihapus 023b |
+| `023b_hapus_data_uji_cuti.sql` | Jalankan **31 Des 2026**: hapus pengajuan cuti uji coba. Catatan manual SDM, daftar pengecualian, dan pengajuan mulai 31 Des dipertahankan; saldo otomatis kembali. Menolak berjalan mulai 1 Jan 2027 |
+| `024a_cek_data_uji_produksi.sql` | **Hanya melihat** daftar pengajuan produksi uji coba (dibuat sebelum 31 Des 2026) dan data pengisi acara tersimpan |
+| `024b_hapus_data_uji_produksi.sql` | Jalankan **31 Des 2026**: hapus pengajuan produksi uji coba beserta isinya, dan data pengisi uji coba. Hak peran, pengaturan, dan daftar pengecualian dipertahankan. Menolak berjalan mulai 1 Jan 2027 |
+| `025_info_dashboard_agenda_prestasi_layar.sql` | Agenda kegiatan & Prestasi untuk Beranda dashboard (diisi Admin SDM/Super Admin), Kode Layar TV (Super Admin), dan fungsi izin untuk "satpam" Apps Script |
 
 Di Supabase › Authentication › Sign In / Providers, matikan **Allow new users to sign up**. Akun dibuat oleh sistem, bukan oleh pendaftaran mandiri.
 

@@ -211,7 +211,7 @@ export const RekapPengajuanModal: React.FC<RekapPengajuanModalProps> = ({
               Bulan {BULAN_ID[bulan]} {tahun}
             </h3>
             <p className="text-[10px] text-slate-500 font-medium mt-1">
-              LPP TVRI Stasiun Sumatera Selatan — Sistem Informasi & Administrasi Pelatihan (SIAP)
+              LPP TVRI Stasiun Sumatera Selatan — Sistem Informasi Akselerasi Pelayanan (SIAP)
             </p>
           </div>
 
@@ -259,7 +259,7 @@ export const RekapPengajuanModal: React.FC<RekapPengajuanModalProps> = ({
           </table>
 
           <p className="text-[10px] text-slate-400 mt-4">
-            Dicetak otomatis melalui Sistem Informasi & Administrasi Pelatihan (SIAP) TVRI Sumatera Selatan pada {today.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}.
+            Dicetak otomatis melalui Sistem Informasi Akselerasi Pelayanan (SIAP) TVRI Sumatera Selatan pada {today.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}.
           </p>
         </div>
         </div>

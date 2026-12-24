@@ -802,7 +802,7 @@ export const SertifikatPegawaiView: React.FC<SertifikatPegawaiViewProps> = ({
                       <TvriSumselLogo className="h-10" badge={false} />
                       <div>
                         <p className="text-xs font-black text-slate-900 uppercase">LPP TVRI Stasiun Sumatera Selatan</p>
-                        <p className="text-[10px] text-slate-500">Sistem Informasi & Administrasi Pelatihan (SIAP)</p>
+                        <p className="text-[10px] text-slate-500">Sistem Informasi Akselerasi Pelayanan (SIAP)</p>
                       </div>
                     </div>
                     <div className="text-right">

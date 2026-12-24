@@ -67,7 +67,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
               </div>
               <p className="text-xs sm:text-sm font-bold text-amber-300 tracking-wide mt-1 leading-tight">
-                Sistem Informasi Administrasi Pelatihan
+                Sistem Informasi Akselerasi Pelayanan
               </p>
             </div>
           </div>

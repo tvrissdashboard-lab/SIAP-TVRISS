@@ -85,7 +85,10 @@ export async function ambilHari(url: string, tanggal: string): Promise<{ ok: boo
   const c = cache.get(kunci);
   if (c && Date.now() - c.at < 5 * 60 * 1000) return c.v;
   const [y, m, d] = tanggal.split('-').map(Number);
-  const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=bezetting_data&tgl=${d}&bln=${m}&thn=${y}&_=${Date.now()}`);
+  // bukti izin untuk "satpam" Apps Script (lihat apps-script/SATPAM_DASHBOARD.gs)
+  let izin = '';
+  try { const { data: ss } = await supabase.auth.getSession(); if (ss.session?.access_token) izin = '&siap_token=' + encodeURIComponent(ss.session.access_token); } catch { /* abaikan */ }
+  const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=bezetting_data&tgl=${d}&bln=${m}&thn=${y}&_=${Date.now()}${izin}`);
   const j = await res.json() as { ok: boolean; day?: HariBezetting; error?: string };
   const v = j.ok && j.day && j.day.tgl !== d ? { ok: false, error: `Kolom tanggal ${d} tidak ditemukan` } : j;
   cache.set(kunci, { at: Date.now(), v });
